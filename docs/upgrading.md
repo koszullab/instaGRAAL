@@ -29,6 +29,12 @@
   `instagraal-polish --junction ''` and `instagraal-post --junction 0`.
 - **Python API**: `instagraal.instagraal.instagraal_class` no longer has
   `start_MCMC`, `start_MTM` and `setup_simu`, which could not run.
+- **Logs**: `instagraal` no longer writes `instagraal-<date>.log` in the
+  current directory; it logs to the terminal. `instagraal-endtoend` writes the
+  log of its run in its output directory,
+  `<name>.instagraal_<YYYYMMDDHHMMSS>.log` (see
+  [File formats](formats.md#the-log-of-a-run)). In Python, configure logging
+  (`logging.basicConfig(level=logging.INFO)`) to see the MCMC's records.
 - **Docker**: the images of releases are tagged `<version>-cuda<cuda>` and
   `latest-cuda<cuda>`, and `<version>` and `latest` are the CUDA 11.8.0 image
   (see [GPUs, CUDA and Docker](guides/gpu.md#docker)). They hold instaGRAAL

@@ -33,7 +33,7 @@ New to instaGRAAL? Start with the [Quickstart](quickstart.md) or
 | Enzymes | Restriction enzymes by their names in Biopython, comma-separated: `DpnII,HinfI`. |
 | Layouts | The `info_frags` files that `instagraal`, `instagraal-polish`, `instagraal-refine` and `instagraal-endtoend` write, and that the next steps read (see [File formats](formats.md#info_frags-files)). |
 | Junctions | The sequence between two contigs in a scaffold: `NNNNNN` by default with `instagraal-polish` and `instagraal-endtoend`, none by default with `instagraal-refine`, none in the MCMC's `genome.fasta`. `instagraal-post --junction` takes its length (see [Contact maps of the assembly](guides/post.md#the-junction)). |
-| Logs | `instagraal` writes its log, `instagraal-<date>.log`, in the current directory. The other commands print to the terminal. |
+| Logs | `instagraal-endtoend` writes the log of its run in its output directory, `<name>.instagraal_<YYYYMMDDHHMMSS>.log`, and its steps log into it (see [File formats](formats.md#the-log-of-a-run)). The other commands write no log file: they print to the terminal, `instagraal` its records on stderr. |
 | Random numbers | The MCMC visits the bins in a random order: two runs of `instagraal` give close, not identical, layouts. The other steps give the same output for the same input. |
 | `-V, --version` | Prints the version: `instagraal`, `instagraal-endtoend`, `instagraal-refine`, `instagraal-stats` and `instagraal-test`. |
 
@@ -86,8 +86,8 @@ instagraal-endtoend [OPTIONS] FASTA PAIRS
 | `--cool-name` | the name of `PAIRS` | The base name of the cool and mcool files of `instagraal-pre` and `instagraal-post`. |
 | `--simple` | off | MCMC: visit only the bins at the ends of the scaffolds; no traces are written. |
 | `--save-pickle` | off | MCMC: write the state of the run to `graal.pkl`. |
-| `--quiet` | off | MCMC: print only warnings and errors. |
-| `--debug` | off | MCMC: print everything; overrides `--quiet`. |
+| `--quiet` | off | MCMC: print only warnings and errors; the log of the run still gets every record. |
+| `--debug` | off | MCMC: print everything, and log it in the log of the run; overrides `--quiet`. |
 | `--dry-run` | off | Print the commands without running them (no GPU needed). |
 | `-b, --bomb/--no-bomb` | | Deprecated: the `legacy` pipeline, with or without bombing (`--no-bomb` is `--mode mcmc,polish`). Not with `--mode`. |
 | `--polish/--no-polish` | | Deprecated: the `legacy` pipeline, with or without polishing (`--no-polish` is `--mode bomb,mcmc`). Not with `--mode`. |

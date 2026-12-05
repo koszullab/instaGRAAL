@@ -52,6 +52,10 @@ Makefile                        the steps one by one on the test data (make all,
   subprocess is for third-party programs only.
 - **Diagnostics go through logging** (`logging.getLogger("instagraal")`),
   never `print`.
+- **Only `instagraal-endtoend` writes a log file**, in its output directory,
+  and its steps' output goes into it; every other command logs to stderr
+  only, and importing instaGRAAL attaches no handler (CONVENTIONS.md § 11).
+  The log's name and header are interface: they change with a changelog entry.
 - **Nothing a user calls is renamed** (commands, options, output files,
   modules): an alias is added instead.
 - **chromokit's files are never edited**: `overrides/`,

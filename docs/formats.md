@@ -160,9 +160,51 @@ with no junction between contigs; `info_frags.txt` names them
 `3C-assembly|contig_<n>`. `pyramids/`, in the output directory, holds the contact maps of every level:
 `pyramid_1_no_thresh/` before the coverage filter, `pyramid_9_thresh_auto/`
 after it, one `level_<n>/` folder each, and an HDF5 file of the contacts. In
-the current directory, `instagraal` writes its log, `instagraal-<date>.log`,
-and `sparsity_plot.pdf` and `sparsity_hist.pdf`, the share of fragments each
-fragment is in contact with, which the coverage filter reads.
+the current directory, `instagraal` writes `sparsity_plot.pdf` and
+`sparsity_hist.pdf`, the share of fragments each fragment is in contact with,
+which the coverage filter reads. It writes no log file: its records go to
+stderr, and in `instagraal-endtoend`, to [the log of the run](#the-log-of-a-run).
+
+## The log of a run { #the-log-of-a-run }
+
+`instagraal-endtoend` writes the log of its run in its output directory,
+`<name>.instagraal_<YYYYMMDDHHMMSS>.log`: `<name>` is `--cool-name`, or the
+name of the pairs file without `.pairs` and `.gz`, and the time is when the
+run started, in local time. A dry run writes none, and no other command
+writes a log file. The log starts with a header, hicstuff's: the version, the
+date, the command line, then one line per option, as the run took it (`mode`
+as its steps, which `--mode` takes back; `cycles` as the mode chose it), and
+`---`:
+
+```text
+## instagraal: v0.3.0 log file
+## date: 2026-12-05 10:15:30
+## cmd: instagraal-endtoend contigs.fa pairs.gz --enzyme DpnII,HinfI --mode cpu
+## fasta: contigs.fa
+## pairs: pairs.gz
+## enzyme: DpnII,HinfI
+## output_dir: out
+## mode: refine,extend
+## device: 0
+## level: 4
+## cycles: 10
+…
+---
+```
+
+Then a line per record, `<date> :: <level> :: <message>`, the date as
+`2026-12-05,10:15:30`: what the run prints on the terminal, and what its steps
+print, at the level their own records give (`instagraal`'s), else INFO from
+their stdout and WARNING from their stderr. The log takes INFO and above,
+DEBUG too with `--debug`; `--quiet` keeps the MCMC's records off the terminal
+only. The last line says what the run wrote and how long it took:
+
+```text
+2026-12-05,10:16:19 :: INFO :: instagraal-endtoend wrote out/final_genome.fa, out/final_info_frags.txt and the contact maps in out/post after 0h 0m 49s
+```
+
+A run that fails ends with the error, then `instagraal-endtoend stopped after
+…`.
 
 ## The contact maps of the scaffolds
 

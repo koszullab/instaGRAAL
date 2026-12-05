@@ -74,9 +74,10 @@ mcmc/
   initial layout, and the parameters of the model (from the sixth cycle on:
   with 5 cycles or fewer, their files stay empty). `list_mutations.txt` gives
   the moves.
-- In the current directory, `instagraal` also writes its log,
-  `instagraal-<date>.log`, and two plots of the coverage filter,
-  `sparsity_plot.pdf` and `sparsity_hist.pdf`.
+- In the current directory, `instagraal` also writes two plots of the
+  coverage filter, `sparsity_plot.pdf` and `sparsity_hist.pdf`. It writes no
+  log file: its records go to the terminal (stderr), and, in
+  `instagraal-endtoend`, to the log of the run.
 
 The scaffolds of the MCMC split some contigs, and leave out the DNA that the
 coverage filter drops at the ends of contigs: polish or refine them (see

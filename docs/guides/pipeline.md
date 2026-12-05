@@ -81,6 +81,7 @@ mode:
 out/
 ├── final_genome.fa         the scaffolds, whatever the mode
 ├── final_info_frags.txt    their layout
+├── <name>.instagraal_<YYYYMMDDHHMMSS>.log   the log of the run
 ├── pre/                    instagraal-pre
 │   ├── fragments_list.txt
 │   ├── info_contigs.txt
@@ -110,9 +111,11 @@ out/
 `.gz`. `final_genome.fa` and `final_info_frags.txt` are copies of the last
 step's: refine's in `default` and `cpu`, polish's in `legacy`. Without `mcmc`,
 there is no `mcmc/` nor `polished/`; without `refine`, no `refined/`. The MCMC
-also writes its log (`instagraal-<date>.log`) and two plots of the coverage
-filter (`sparsity_*.pdf`) in the current directory. [File formats](../formats.md)
-describes every file.
+also writes two plots of the coverage filter (`sparsity_*.pdf`) in the
+current directory. The log of the run holds the options it ran with, then
+what it and its steps printed (see
+[File formats](../formats.md#the-log-of-a-run)).
+[File formats](../formats.md) describes every file.
 
 ## Options
 

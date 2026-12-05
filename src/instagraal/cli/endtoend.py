@@ -2,19 +2,37 @@
 
 import contextlib
 import dataclasses
+import datetime
 import gzip
+import logging
+import os
 import pathlib
+import re
 import shlex
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 import click
 from click.core import ParameterSource
 
+from .. import log
 from ..pre import default_cool_name
 from ..version import __version__ as VERSION_NUMBER
+
+# The run's records, for its log file alone (CONVENTIONS.md § 11): the
+# terminal gets the same lines from click.echo. The null handler keeps Python
+# from printing a warning a second time when no log file is open (a dry run).
+logger = logging.getLogger("instagraal.endtoend")
+logger.setLevel(logging.DEBUG)
+logger.propagate = False
+logger.addHandler(logging.NullHandler())
+
+#: A record that a step logs on its stderr: ``INFO :: cycle = 3``.
+_STEP_RECORD = re.compile(r"^(DEBUG|INFO|WARNING|ERROR|CRITICAL) :: (.*)$")
+_LEVELS = {name: getattr(logging, name) for name in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")}
 
 # ---------------------------------------------------------------------------
 # Defaults
@@ -57,6 +75,14 @@ class Plan:
     def __str__(self) -> str:
         steps = ",".join(s for s in ("bomb", "mcmc", "polish", "refine") if getattr(self, s))
         return f"{steps} (extend: {self.extend})" if self.refine else steps
+
+    @property
+    def mode(self) -> str:
+        """The plan as ``--mode`` takes it, its steps separated by commas: ``parse_mode(plan.mode) == plan``."""
+        steps = [s for s in ("bomb", "mcmc", "polish", "refine") if getattr(self, s)]
+        if self.refine and self.extend != "auto":
+            steps.append("extend" if self.extend == "on" else "noextend")
+        return ",".join(steps)
 
 
 def parse_mode(text: str) -> Plan:
@@ -135,7 +161,7 @@ def _check_nvcc() -> None:
             timeout=5,
         )
         version_line = result.stdout.strip().split("\n")[-1]
-        click.echo(f"  nvcc: {version_line}")
+        _echo(f"  nvcc: {version_line}")
     except FileNotFoundError:
         raise click.ClickException(
             "nvcc not found in PATH.  CUDA Toolkit SDK must be installed and nvcc must be accessible."
@@ -155,7 +181,7 @@ def _check_gpu(device: int) -> None:
             "pycuda is not installed: modes with mcmc need it and a CUDA GPU (pip install 'instagraal[gpu]', which "
             "needs the CUDA toolkit). Use --mode cpu to run without them."
         ) from exc
-    click.echo(f"  pycuda version: {pycuda.VERSION_TEXT}")
+    _echo(f"  pycuda version: {pycuda.VERSION_TEXT}")
 
     try:
         import pycuda.driver as cuda
@@ -164,13 +190,13 @@ def _check_gpu(device: int) -> None:
             "pycuda cannot import the driver module.  Check your pycuda installation and CUDA setup."
         ) from exc
     version = cuda.get_version()
-    click.echo(f"  Detected CUDA runtime version {version[0]}.{version[1]}.{version[2]}.")
+    _echo(f"  Detected CUDA runtime version {version[0]}.{version[1]}.{version[2]}.")
 
     try:
         cuda.init()
     except Exception as exc:
         raise click.ClickException(f"CUDA initialisation failed: {exc}") from exc
-    click.echo("  Cuda successfully initialised")
+    _echo("  Cuda successfully initialised")
 
     n_devices = cuda.Device.count()
     if n_devices == 0:
@@ -179,40 +205,85 @@ def _check_gpu(device: int) -> None:
         raise click.ClickException(f"Requested device {device} but only {n_devices} device(s) available (0-{n_devices - 1}).")
 
     dev = cuda.Device(device)
-    click.echo(f"  GPU {device}: {dev.name()} ({dev.total_memory() // 1024**2} MB)")
+    _echo(f"  GPU {device}: {dev.name()} ({dev.total_memory() // 1024**2} MB)")
     _check_nvcc()
+
+
+def _echo(message: str = "", err: bool = False) -> None:
+    """Print a line of the run, and log it into the run's log file, if one is open."""
+    click.echo(message, err=err)
+    for line in message.splitlines():
+        if line.strip():
+            logger.log(logging.WARNING if err else logging.INFO, line.rstrip())
 
 
 def _cmd_echo(cmd: list) -> None:
     """Print a command in shell-quoted form before running it."""
-    click.echo("  $ " + " ".join(shlex.quote(str(a)) for a in cmd))
+    _echo("  $ " + " ".join(shlex.quote(str(a)) for a in cmd))
 
 
-def _run_cmd(cmd: list, _record: list | None = None, dry_run: bool = False) -> None:
-    """Print then optionally execute a CLI command, streaming output to the console.
+def _relay(stream, err: bool, quiet: bool) -> None:
+    """Print what a step writes on one of its streams, as it comes, and log it.
 
-    When *dry_run* is ``True`` the command is printed but not executed.
+    A line that is a record of the step's logging (``INFO :: …``) is logged at
+    its level, and with *quiet*, printed only from WARNING on; any other line
+    is logged at INFO from stdout, at WARNING from stderr.
+    """
+    for raw in stream:
+        line = raw.rstrip("\r\n")
+        record = _STEP_RECORD.match(line)
+        if record:
+            level, message = _LEVELS[record[1]], record[2]
+        else:
+            level, message = (logging.WARNING if err else logging.INFO), line
+        if not (quiet and record and level < logging.WARNING):
+            click.echo(line, err=err)
+        if message.strip():
+            logger.log(level, message.rstrip())
+
+
+def _run_cmd(cmd: list, _record: list | None = None, dry_run: bool = False, quiet: bool = False) -> None:
+    """Print then optionally execute a CLI command, streaming its output to the console and the log file.
+
+    When *dry_run* is ``True`` the command is printed but not executed. With
+    *quiet*, the step's log records under WARNING reach the log file only.
+    Raises ``subprocess.CalledProcessError`` when the command fails.
     """
     _cmd_echo(cmd)
     if _record is not None:
         _record.append(" ".join(shlex.quote(str(a)) for a in cmd))
-    if not dry_run:
-        subprocess.run([str(a) for a in cmd], check=True)
+    if dry_run:
+        return
+    args = [str(a) for a in cmd]
+    # unbuffered, so that a step's lines come as it prints them
+    env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", env=env) as process:
+        relays = [
+            threading.Thread(target=_relay, args=(process.stdout, False, quiet), daemon=True),
+            threading.Thread(target=_relay, args=(process.stderr, True, quiet), daemon=True),
+        ]
+        for relay in relays:
+            relay.start()
+        for relay in relays:
+            relay.join()
+        returncode = process.wait()
+    if returncode:
+        raise subprocess.CalledProcessError(returncode, args)
 
 
 @contextlib.contextmanager
 def _step(label: str):
     """Context manager that prints a step header and elapsed time on exit."""
-    click.echo(f"\n{label}")
+    _echo(f"\n{label}")
     t0 = time.monotonic()
     yield
-    click.echo(f"  Done. ({time.monotonic() - t0:.1f}s)")
+    _echo(f"  Done. ({time.monotonic() - t0:.1f}s)")
 
 
 def _install_final(final_fa: pathlib.Path, final_info_frags: pathlib.Path, output_dir: pathlib.Path, dry_run: bool) -> None:
     """Copy the final assembly and its layout to fixed names in *output_dir*, whatever the mode."""
     for source, target in ((final_fa, output_dir / FINAL_GENOME_NAME), (final_info_frags, output_dir / FINAL_INFO_FRAGS_NAME)):
-        click.echo(f"  {target}  <-  {source}")
+        _echo(f"  {target}  <-  {source}")
         if not dry_run:
             shutil.copyfile(source, target)
 
@@ -255,6 +326,8 @@ def _run_endtoend(
     executed when *dry_run* is ``True``), for the recap.
     """
     ran_cmds: list[str] = []
+    # --quiet keeps the steps' records under WARNING off the terminal; --debug overrides it
+    quiet_steps = quiet and not debug
 
     bin_dir = pathlib.Path(sys.executable).parent
 
@@ -276,7 +349,7 @@ def _run_endtoend(
             if not dry_run:
                 _check_gpu(device)
             else:
-                click.echo("  (skipped — dry run)")
+                _echo("  (skipped — dry run)")
 
     # -- instagraal-pre --------------------------------------------------------
     with _step(label("pre", "Running instagraal-pre …")):
@@ -293,7 +366,7 @@ def _run_endtoend(
         ]
         if cool_name is not None:
             pre_cmd += ["--cool-name", cool_name]
-        _run_cmd(pre_cmd, _record=ran_cmds, dry_run=dry_run)
+        _run_cmd(pre_cmd, _record=ran_cmds, dry_run=dry_run, quiet=quiet_steps)
 
     final_fa = final_info_frags = pathlib.Path()
     final_label = ""
@@ -329,11 +402,11 @@ def _run_endtoend(
                 mcmc_cmd.append("--save-pickle")
             if simple:
                 mcmc_cmd.append("--simple")
-            if quiet:
-                mcmc_cmd.append("--quiet")
+            # Not --quiet: its records reach the log file whatever it is, and
+            # _run_cmd keeps them off the terminal.
             if debug:
                 mcmc_cmd.append("--debug")
-            _run_cmd(mcmc_cmd, _record=ran_cmds, dry_run=dry_run)
+            _run_cmd(mcmc_cmd, _record=ran_cmds, dry_run=dry_run, quiet=quiet_steps)
 
         mcmc_out = mcmc_base_dir / pre_dir.name / f"test_mcmc_{level}"
         info_frags = mcmc_out / "info_frags.txt"
@@ -368,7 +441,7 @@ def _run_endtoend(
             polish_cmd += ["--junction", junction]
             if criterion is not None and plan.polish:
                 polish_cmd += ["--criterion", criterion]
-            _run_cmd(polish_cmd, _record=ran_cmds, dry_run=dry_run)
+            _run_cmd(polish_cmd, _record=ran_cmds, dry_run=dry_run, quiet=quiet_steps)
         final_fa = polish_dir / "polished_genome.fa"
         final_info_frags = polish_dir / "new_info_frags.txt"
         final_label = "Polished assembly" if plan.polish else "Scaffolded assembly (not polished)"
@@ -396,12 +469,12 @@ def _run_endtoend(
                 "--extend",
                 plan.extend,
             ]
-            _run_cmd(refine_cmd, _record=ran_cmds, dry_run=dry_run)
+            _run_cmd(refine_cmd, _record=ran_cmds, dry_run=dry_run, quiet=quiet_steps)
         final_fa = refine_dir / "refined_genome.fa"
         final_info_frags = refine_dir / "refined_info_frags.txt"
         final_label = "Refined assembly"
 
-    click.echo("\nFinal assembly:")
+    _echo("\nFinal assembly:")
     _install_final(final_fa, final_info_frags, output_dir, dry_run)
 
     # -- instagraal-post --------------------------------------------------------
@@ -425,7 +498,7 @@ def _run_endtoend(
             post_cmd += ["--balance-args", balance_args]
         if cool_name is not None:
             post_cmd += ["--cool-name", cool_name]
-        _run_cmd(post_cmd, _record=ran_cmds, dry_run=dry_run)
+        _run_cmd(post_cmd, _record=ran_cmds, dry_run=dry_run, quiet=quiet_steps)
 
     # -- instagraal-stats -------------------------------------------------------
     with _step(label("stats", "Running instagraal-stats …")):
@@ -439,6 +512,7 @@ def _run_endtoend(
             ],
             _record=ran_cmds,
             dry_run=dry_run,
+            quiet=quiet_steps,
         )
 
     return ran_cmds
@@ -629,13 +703,13 @@ def _run_endtoend(
     "--quiet",
     is_flag=True,
     default=False,
-    help="Only display warnings and errors from instagraal.",
+    help="Only display warnings and errors from instagraal; the run's log file still gets its records.",
 )
 @click.option(
     "--debug",
     is_flag=True,
     default=False,
-    help="Display debug information from instagraal. Overrides --quiet.",
+    help="Display debug information from instagraal, and write it to the run's log file. Overrides --quiet.",
 )
 @click.option(
     "--dry-run",
@@ -714,6 +788,7 @@ def main(
     ctx = click.get_current_context()
     mode_given = ctx.get_parameter_source("mode") is not ParameterSource.DEFAULT
     plan = mode
+    warned: list[str] = []  # printed now, and logged once the log file is open
     if bomb is not None or polish is not None:
         # the flags of earlier versions keep their meaning: they adjust the pipeline they adjusted
         if mode_given:
@@ -723,7 +798,8 @@ def main(
             legacy, bomb=legacy.bomb if bomb is None else bomb, polish=legacy.polish if polish is None else polish
         )
         mode_given = True
-        click.echo(f"Warning: --bomb/--no-bomb and --polish/--no-polish are deprecated; this is --mode {plan}.", err=True)
+        warned.append(f"Warning: --bomb/--no-bomb and --polish/--no-polish are deprecated; this is --mode {plan}.")
+        click.echo(warned[-1], err=True)
 
     if plan.refine:
         n_contigs = _count_contigs(fasta)
@@ -734,7 +810,8 @@ def main(
             )
             if mode_given:
                 raise click.UsageError(f"{what}. Use --mode legacy, or another mode without refine.")
-            click.echo(f"Warning: {what}; running --mode legacy ({parse_mode('legacy')}) instead.", err=True)
+            warned.append(f"Warning: {what}; running --mode legacy ({parse_mode('legacy')}) instead.")
+            click.echo(warned[-1], err=True)
             plan = parse_mode("legacy")
 
     if cycles is None:
@@ -744,54 +821,84 @@ def main(
     output_dir = pathlib.Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    click.echo(f"Output directory : {output_dir.resolve()}")
-    click.echo(f"FASTA            : {fasta.resolve()}")
-    click.echo(f"Pairs            : {pairs.resolve()}")
-    click.echo(f"Enzyme(s)        : {', '.join(enzymes)}")
-    click.echo(f"Mode             : {plan}" + ("" if plan.mcmc else "  (no GPU needed)"))
-    for note in plan_notes(plan):
-        click.echo(f"Note: {note}.")
-    if not plan.mcmc and ctx.get_parameter_source("cycles") is not ParameterSource.DEFAULT:
-        click.echo("Note: --cycles is ignored: this mode runs no MCMC.")
-    if dry_run:
-        click.echo("(dry run — commands will be printed but not executed)")
+    # The run's log file, beside its outputs (CONVENTIONS.md § 11): its header,
+    # then what the run and its steps print. A dry run writes none.
+    log_handler = None
+    if not dry_run:
+        started = datetime.datetime.now()
+        log_path = output_dir / log.log_file_name(cool_name or default_cool_name(pairs), started)
+        params = {param.name: ctx.params[param.name] for param in ctx.command.params if param.name in ctx.params}
+        params.update(mode=plan.mode, cycles=cycles)  # as they run: --mode resolved, --cycles' default chosen
+        command = shlex.join([pathlib.Path(sys.argv[0]).name, *sys.argv[1:]])
+        header = log.log_header(command, params, started)
+        log_handler = log.attach_log_file(log_path, header, logging.DEBUG if debug else logging.INFO, logger)
+        for warning in warned:
+            logger.warning(warning)
 
     _start = time.monotonic()
-    ran_cmds = _run_endtoend(
-        fasta=fasta,
-        pairs=pairs,
-        enzymes=enzymes,
-        output_dir=output_dir,
-        device=device,
-        level=level,
-        cycles=cycles,
-        resolutions=resolutions,
-        circular=circular,
-        save_matrix=save_matrix,
-        save_pickle=save_pickle,
-        simple=simple,
-        quiet=quiet,
-        debug=debug,
-        balance=balance,
-        balance_args=balance_args,
-        coverage_std=coverage_std,
-        neighborhood=neighborhood,
-        min_scaffold_size=min_scaffold_size,
-        min_scaffold_length=min_scaffold_length,
-        junction=junction,
-        criterion=criterion,
-        cool_name=cool_name,
-        plan=plan,
-        dry_run=dry_run,
-    )
-    _elapsed = time.monotonic() - _start
-    if dry_run:
-        click.echo(f"\n[instagraal-endtoend] DRY RUN completed  (total time: {_elapsed:.1f}s).")
-        click.echo("\nCommands that would be executed:")
-    else:
-        click.echo(f"\n[instagraal-endtoend] ALL STEPS COMPLETED  (total time: {_elapsed:.1f}s).")
-        click.echo("\nCommands executed (for reproducibility):")
-    click.echo("\n```")
-    for c in ran_cmds:
-        click.echo(c)
-    click.echo("```")
+    try:
+        _echo(f"Output directory : {output_dir.resolve()}")
+        _echo(f"FASTA            : {fasta.resolve()}")
+        _echo(f"Pairs            : {pairs.resolve()}")
+        _echo(f"Enzyme(s)        : {', '.join(enzymes)}")
+        _echo(f"Mode             : {plan}" + ("" if plan.mcmc else "  (no GPU needed)"))
+        for note in plan_notes(plan):
+            _echo(f"Note: {note}.")
+        if not plan.mcmc and ctx.get_parameter_source("cycles") is not ParameterSource.DEFAULT:
+            _echo("Note: --cycles is ignored: this mode runs no MCMC.")
+        if dry_run:
+            _echo("(dry run — commands will be printed but not executed)")
+
+        ran_cmds = _run_endtoend(
+            fasta=fasta,
+            pairs=pairs,
+            enzymes=enzymes,
+            output_dir=output_dir,
+            device=device,
+            level=level,
+            cycles=cycles,
+            resolutions=resolutions,
+            circular=circular,
+            save_matrix=save_matrix,
+            save_pickle=save_pickle,
+            simple=simple,
+            quiet=quiet,
+            debug=debug,
+            balance=balance,
+            balance_args=balance_args,
+            coverage_std=coverage_std,
+            neighborhood=neighborhood,
+            min_scaffold_size=min_scaffold_size,
+            min_scaffold_length=min_scaffold_length,
+            junction=junction,
+            criterion=criterion,
+            cool_name=cool_name,
+            plan=plan,
+            dry_run=dry_run,
+        )
+        _elapsed = time.monotonic() - _start
+        if dry_run:
+            _echo(f"\n[instagraal-endtoend] DRY RUN completed  (total time: {_elapsed:.1f}s).")
+            _echo("\nCommands that would be executed:")
+        else:
+            _echo(f"\n[instagraal-endtoend] ALL STEPS COMPLETED  (total time: {_elapsed:.1f}s).")
+            _echo("\nCommands executed (for reproducibility):")
+        _echo("\n```")
+        for c in ran_cmds:
+            _echo(c)
+        _echo("```")
+        # The log's last line: what the run wrote, and how long it took.
+        logger.info(
+            "instagraal-endtoend wrote %s, %s and the contact maps in %s after %s",
+            output_dir / FINAL_GENOME_NAME,
+            output_dir / FINAL_INFO_FRAGS_NAME,
+            output_dir / "post",
+            log.elapsed(time.monotonic() - _start),
+        )
+    except Exception as exc:
+        logger.error("%s", exc)
+        logger.error("instagraal-endtoend stopped after %s", log.elapsed(time.monotonic() - _start))
+        raise
+    finally:
+        if log_handler is not None:
+            log.detach_log_file(log_handler, logger)

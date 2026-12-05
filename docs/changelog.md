@@ -50,6 +50,19 @@ change in your commands.
 - `instagraal.__version__`. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 
 ### Changed
+- **The log of a run** is `instagraal-endtoend`'s, beside its outputs:
+  `<name>.instagraal_<YYYYMMDDHHMMSS>.log` in its output directory, as
+  hicstuff's and metaTOR's. Its header gives the version, the date, the
+  command line and every option; then come what the run and its steps print,
+  one record per line, and a last line that says what the run wrote and how
+  long it took. `instagraal`, alone or as a step of the pipeline or of
+  `instagraal-test`, no longer writes `instagraal-<date>.log` in the current
+  directory: like every other command, it logs to the terminal only. Python
+  code that imports instaGRAAL gets no log file and no handler either: it
+  configures logging itself (`logging.basicConfig(level=logging.INFO)`) to see
+  the MCMC's records. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
+- `instagraal-endtoend --quiet` keeps the MCMC's records off the terminal, no
+  longer out of the log: the MCMC step runs without `--quiet`. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 - `instagraal-polish --mode fasta` applies the size filters, and also writes
   `new_info_frags.txt`. ([#49](https://github.com/koszullab/instaGRAAL/pull/49))
 - Without pycuda, `instagraal`, `instagraal-test` and the modes of
