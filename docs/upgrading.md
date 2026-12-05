@@ -30,8 +30,10 @@
 - **Python API**: `instagraal.instagraal.instagraal_class` no longer has
   `start_MCMC`, `start_MTM` and `setup_simu`, which could not run.
 - **Docker**: the images of releases are tagged `<version>-cuda<cuda>` and
-  `latest-cuda<cuda>`, and `latest` is `latest-cuda11.8.0` (see
-  [GPUs, CUDA and Docker](guides/gpu.md#docker)).
+  `latest-cuda<cuda>`, and `<version>` and `latest` are the CUDA 11.8.0 image
+  (see [GPUs, CUDA and Docker](guides/gpu.md#docker)). They hold instaGRAAL
+  and pycuda, in a virtual environment first on the `PATH`, and no longer the
+  test and lint tools of the former `dev` extra.
 
 The [Changelog](changelog.md) lists every change, among them the fixes to
 polishing, which put back every base the scaffolder left out exactly once.

@@ -64,9 +64,11 @@ uv run pre-commit install                       # the hooks, on every commit
 - [changelog.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/changelog.yml)
   fails a pull request that changes `src/` without an entry in
   `docs/changelog.md`, unless it is labelled `no-changelog`.
-- Dependabot updates `uv.lock`, the workflows' actions and the Docker base
-  image every week. Its grouped pull request of uv's minor and patch updates
-  merges itself once the required checks pass; the others wait for a review.
+- Dependabot updates `uv.lock` and the workflows' actions every week. Its
+  grouped pull request of uv's minor and patch updates merges itself once the
+  required checks pass; the others wait for a review. The CUDA versions of the
+  Docker images are chosen by hand, in the matrices of `release.yml` and
+  `docker.yml`: each names its images' tags.
 - Docstrings follow the [numpydoc standard](https://numpydoc.readthedocs.io/en/latest/format.html):
   they make the [Python API reference](api/pre.md).
 
@@ -123,24 +125,39 @@ Releases use [bump-my-version](https://github.com/callowayproject/bump-my-versio
 configured in `pyproject.toml`. From an up-to-date `master` with green CI:
 
 ```bash
-uv run bump-my-version bump patch   # or minor / major
+uv run bump-my-version bump minor   # or patch / major
 git push --follow-tags
 ```
 
-The bump sets `version` in `pyproject.toml` (the single source of the
-version), `release` in `zensical.toml` (the version the site shows) and the
-`Version` label of the `Dockerfile`, turns `## Unreleased` in
-`docs/changelog.md` into a dated section, commits as `chore(release): vX.Y.Z`
-and tags `vX.Y.Z`. Preview it with
-`uv run bump-my-version bump patch --dry-run -vv`.
+The bump sets the version in `pyproject.toml` (its single source) and
+`uv.lock`, `release` in `zensical.toml` (the version the site shows), and
+`version` and `date-released` in `CITATION.cff`; turns `## Unreleased` in
+`docs/changelog.md` into the version's dated section; commits as
+`chore(release): vX.Y.Z` and tags `vX.Y.Z`. Preview it with
+`uv run bump-my-version bump minor --dry-run -vv`.
 
-Pushing the tag starts:
+Pushing the tag starts
+[release.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/release.yml).
+It does not run CI again: the release is cut from a `master` whose CI is
+green, and the tagged tree differs from it by the version alone.
 
-- [cd.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/cd.yml),
-  which builds the sdist and wheel and publishes them to PyPI;
-- [docker.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/docker.yml),
-  which builds the Docker image for each CUDA version and pushes it to
-  [ghcr.io/koszullab/instagraal](https://ghcr.io/koszullab/instagraal) as
-  `X.Y.Z-cuda<cuda>` and `latest-cuda<cuda>`.
+1. **The sdist and the wheel**, built and checked: `twine check`; the tag is
+   `v` and the wheel's version; the changelog has a section for it; the sdist
+   ships the test data; the wheel, installed without pycuda, runs
+   `instagraal --version` and every command's `--help`.
+2. **PyPI**, by trusted publishing: no token is stored.
+3. **The GitHub release** `vX.Y.Z`, its notes the changelog's section, with
+   the sdist and the wheel.
+4. **The Docker images**, built from the released wheel with its `gpu` extra,
+   one per CUDA version, each checked to run `instagraal --version`, then
+   pushed to [ghcr.io/koszullab/instagraal](https://ghcr.io/koszullab/instagraal)
+   as `X.Y.Z-cuda<cuda>` and `latest-cuda<cuda>`; the CUDA 11.8.0 image is
+   also `X.Y.Z` and `latest`.
 
-The release commit on `master` deploys the site with the new version.
+Run by hand on an existing tag (*Actions*, *Release*, *Run workflow*), it
+builds and checks the sdist and the wheel again, and publishes nothing.
+
+Every push to `master` builds the images of the development version from its
+wheel, `master-cuda<cuda>` and `sha-<commit>-cuda<cuda>`
+([docker.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/docker.yml)),
+and deploys the site: the release commit, with the new version.

@@ -40,8 +40,10 @@ change in your commands.
   Zensical from `docs/`, in place of the Sphinx site on Read the Docs, with a
   showcase on 27 genomes binned from a mock-community metagenome.
 - Releases follow `bump-my-version`, which keeps the version of the package,
-  of the documentation and of the Docker image in step, and dates this
-  changelog.
+  of the documentation and of `CITATION.cff` in step, and dates this
+  changelog. ([#54](https://github.com/koszullab/instaGRAAL/pull/54), [#56](https://github.com/koszullab/instaGRAAL/pull/56))
+- **A GitHub release for each version**, its notes the version's section of
+  this changelog, with the sdist and the wheel. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 - **Python 3.13 and 3.14.** The cap at 3.12, which had no reason, is lifted:
   the tests run on Python 3.10 to 3.14, and the GPU tests on each of them.
   ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
@@ -54,9 +56,14 @@ change in your commands.
   `instagraal-endtoend` with `mcmc` stop with a message naming the `gpu`
   extra (and `--mode cpu`, but for `instagraal-test`). ([#53](https://github.com/koszullab/instaGRAAL/pull/53))
 - The Docker images of a release are tagged `<version>-cuda<cuda>` and
-  `latest-cuda<cuda>`, and `latest` is `latest-cuda11.8.0`: the four CUDA
-  builds of a release no longer overwrite one `latest` tag and one
-  `v<version>` tag.
+  `latest-cuda<cuda>`, and `<version>` and `latest` are the CUDA 11.8.0 image:
+  the four CUDA builds of a release no longer overwrite one `latest` tag and
+  one `v<version>` tag. ([#54](https://github.com/koszullab/instaGRAAL/pull/54), [#56](https://github.com/koszullab/instaGRAAL/pull/56))
+- **The Docker images hold instaGRAAL with its `gpu` extra only**, installed
+  from the released wheel (from `master`'s for `master-cuda<cuda>`) in a
+  virtual environment, `/opt/venv`, first on the `PATH`. They no longer hold
+  the test and lint tools of the former `dev` extra (pytest, ruff, black,
+  mypy, pylint, IPython, …). ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 - **Every dependency has a floor**, the oldest version the tests pass with on
   Python 3.10: numpy 1.21.2, scipy 1.7.2, matplotlib 3.5.0, h5py 3.6.0,
   pandas 1.3.3, click 8.0 and cooler 0.8.0 (biopython kept 1.78), and pycuda

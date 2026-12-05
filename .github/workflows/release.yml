@@ -79,13 +79,22 @@ jobs:
       - name: The sdist ships the test data
         run: tar -tzf dist/*.tar.gz | grep -q '/tests/data/'
 
+      # Without pycuda, as without a GPU: instagraal --version, and the --help
+      # of every console script the wheel declares.
       - name: The wheel, installed in a clean environment, runs
         run: |
           uv venv --python 3.14 "$RUNNER_TEMP/smoke"
           uv pip install --python "$RUNNER_TEMP/smoke/bin/python" dist/*.whl
+          commands=$(unzip -p dist/*.whl '*.dist-info/entry_points.txt' |
+            sed -n '/^\[console_scripts\]/,/^\[/s/ *=.*//p')
+          [ -n "$commands" ] || { echo "::error::The wheel declares no console script"; exit 1; }
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/smoke/bin/instagraal" --version
-          "$RUNNER_TEMP/smoke/bin/instagraal" --help
+          for command in $commands; do
+            echo "::group::$command --help"
+            "$RUNNER_TEMP/smoke/bin/$command" --help
+            echo "::endgroup::"
+          done
 
       - uses: actions/upload-artifact@v7
         with:

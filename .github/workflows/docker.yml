@@ -1,78 +1,103 @@
 name: Docker
 
+# The images of master, built from its wheel as release.yml builds the
+# images of a release from the released one (CONVENTIONS.md § 15). Each tag
+# names the CUDA version of its image: master-cuda<cuda>, the newest commit of
+# master, and sha-<commit>-cuda<cuda>, one commit. A pull request that changes
+# the image is built and tested, and pushes nothing.
 on:
   push:
     branches: [master]
-    tags:
-      - "v*.*.*"  # Trigger on version tags like v1.2.3
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/docker.yml
 
 permissions:
   contents: read
-  packages: write
+
+# On master, never cancelled: master-cuda<cuda> is pushed in the order of the
+# commits.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  docker:
-    name: Build and push Docker image (CUDA ${{ matrix.cuda-version }} / Ubuntu ${{ matrix.ubuntu-version }})
+  image:
+    name: The image, ${{ matrix.suffix }}
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
     strategy:
+      fail-fast: false
+      # The variants of release.yml's image job.
       matrix:
         include:
-          # CUDA 11.8.0: Ubuntu 22.04 is the latest available
-          - cuda-version: "11.8.0"
-            ubuntu-version: "22.04"
-          # CUDA 12.4.1: Ubuntu 22.04 is the latest available
-          - cuda-version: "12.4.1"
-            ubuntu-version: "22.04"
-          # CUDA 12.8.1: Ubuntu 24.04 is the latest available
-          - cuda-version: "12.8.1"
-            ubuntu-version: "24.04"
-          # CUDA 13.2.1: Ubuntu 24.04 is the latest available
-          - cuda-version: "13.2.1"
-            ubuntu-version: "24.04"
+          # CUDA 11.8.0 and 12.4.1: Ubuntu 22.04 is the latest available
+          - suffix: cuda11.8.0
+            base: nvidia/cuda:11.8.0-devel-ubuntu22.04
+          - suffix: cuda12.4.1
+            base: nvidia/cuda:12.4.1-devel-ubuntu22.04
+          # CUDA 12.8.1 and 13.2.1: Ubuntu 24.04 is the latest available
+          - suffix: cuda12.8.1
+            base: nvidia/cuda:12.8.1-devel-ubuntu24.04
+          - suffix: cuda13.2.1
+            base: nvidia/cuda:13.2.1-devel-ubuntu24.04
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      # The Dockerfile copies dist/*.whl, and nothing else of the checkout.
+      - name: The wheel
+        run: uv build --wheel
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Built from the wheel
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: instagraal:test
+          build-args: BASE=${{ matrix.base }}
+          cache-from: type=gha,scope=${{ matrix.suffix }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.suffix }}
+
+      - name: The image runs instagraal
+        run: docker run --rm instagraal:test instagraal --version
+
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/instagraal
+          flavor: |
+            latest=false
+          tags: |
+            type=ref,event=branch,suffix=-${{ matrix.suffix }}
+            type=sha,suffix=-${{ matrix.suffix }}
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name == 'push'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build CUDA image tag
-        id: cuda-tag
-        run: |
-          echo "cuda_tag=cuda${{ matrix.cuda-version }}" >> $GITHUB_OUTPUT
-
-      # Every tag names the CUDA version of its image: master-cuda<cuda> and
-      # sha-<commit>-cuda<cuda> from master; <version>-cuda<cuda> and
-      # latest-cuda<cuda> from a release tag (vX.Y.Z). The plain `latest` tag
-      # that metadata-action adds on a tag push would be overwritten by each of
-      # the four CUDA builds: it is turned off, and given to the CUDA 11.8.0
-      # build, which runs on most drivers. (`pattern` only applies to semver
-      # tags: on `type=ref` it was ignored, and every build pushed `vX.Y.Z`.)
-      - name: Extract Docker metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          flavor: |
-            latest=false
-          tags: |
-            type=ref,event=branch,suffix=-${{ steps.cuda-tag.outputs.cuda_tag }}
-            type=ref,event=pr,suffix=-${{ steps.cuda-tag.outputs.cuda_tag }}
-            type=semver,pattern={{version}},suffix=-${{ steps.cuda-tag.outputs.cuda_tag }}
-            type=raw,value=latest-${{ steps.cuda-tag.outputs.cuda_tag }},enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && matrix.cuda-version == '11.8.0' }}
-            type=sha,suffix=-${{ steps.cuda-tag.outputs.cuda_tag }}
-
-      - name: Build and push
-        uses: docker/build-push-action@v5
+      - name: Pushed, for linux/amd64
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          build-args: |
-            CUDA_IMAGE=nvidia/cuda:${{ matrix.cuda-version }}-devel-ubuntu${{ matrix.ubuntu-version }}
-          push: ${{ github.event_name == 'push' }}
+          push: true
+          platforms: linux/amd64
+          build-args: BASE=${{ matrix.base }}
+          cache-from: type=gha,scope=${{ matrix.suffix }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.suffix }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
