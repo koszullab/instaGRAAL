@@ -42,6 +42,10 @@ change in your commands.
 - Releases follow `bump-my-version`, which keeps the version of the package,
   of the documentation and of the Docker image in step, and dates this
   changelog.
+- **Python 3.13 and 3.14.** The cap at 3.12, which had no reason, is lifted:
+  the tests run on Python 3.10 to 3.14, and the GPU tests on each of them.
+  ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
+- `instagraal.__version__`. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 
 ### Changed
 - `instagraal-polish --mode fasta` applies the size filters, and also writes
@@ -53,6 +57,10 @@ change in your commands.
   `latest-cuda<cuda>`, and `latest` is `latest-cuda11.8.0`: the four CUDA
   builds of a release no longer overwrite one `latest` tag and one
   `v<version>` tag.
+- **Every dependency has a floor**, the oldest version the tests pass with on
+  Python 3.10: numpy 1.21.2, scipy 1.7.2, matplotlib 3.5.0, h5py 3.6.0,
+  pandas 1.3.3, click 8.0 and cooler 0.8.0 (biopython kept 1.78), and pycuda
+  2026.1 for the `gpu` extra. pip upgrades older versions. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 
 ### Deprecated
 - `instagraal-endtoend --bomb/--no-bomb`: use `--mode`. It sets the `legacy`
@@ -65,6 +73,10 @@ change in your commands.
 - `scripts/instagraal-setup`, the installer of 0.1, which no longer worked
   (it read a `requirements.txt` that is gone): `pip install "instagraal[gpu]"`
   installs pycuda.
+- **The `test` and `dev` extras.** The tools to develop instaGRAAL are uv
+  dependency groups, which PyPI does not publish: `uv sync`, in a clone,
+  installs them. `pip install "instagraal[dev]"` warns that the extra does not
+  exist, and installs instaGRAAL alone. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 
 ### Fixed
 - Polishing puts back every base the scaffolder left out exactly once. Lost

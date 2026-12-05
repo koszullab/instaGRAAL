@@ -8,8 +8,7 @@ name = "instagraal"
 version = "0.2.0"
 description = "Large genome reassembly based on Hi-C data"
 readme = "README.md"
-# pycuda (the gpu extra) is tested on the GPU pods with Python 3.10 to 3.12 only; #14 set the cap without a reason. test-gpu.yml now runs 3.13 and 3.14 too: the cap goes once they pass there
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.10"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [
@@ -28,21 +27,31 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
 ]
 # Every runtime dependency has a floor, and every floor a reason, the oldest
-# version the bounds job passes with (CONVENTIONS.md § 3).
+# version the bounds job passes with (CONVENTIONS.md § 3). For numpy, scipy,
+# matplotlib, h5py and pandas, the first release with wheels for Python 3.10:
+# the oldest that installs there without a build.
 dependencies = [
-    "numpy",
-    "scipy",
-    "matplotlib",
-    "h5py",
+    "numpy>=1.21.2",
+    "scipy>=1.7.2",
+    "matplotlib>=3.5.0",
+    "h5py>=3.6.0",
+    # 1.78 has no wheel for Python 3.10: the bounds job builds it, and passes.
     "biopython>=1.78",
-    "click",
-    "cooler",
-    "pandas",
+    # 8.0 for click.Path(path_type=...). The bounds job installs 8.1.8, the
+    # oldest bump-my-version (the dev group) allows; 8.0.0 passes by hand.
+    "click>=8.0",
+    # 0.7.x fails there: the newest dask it pulls in needs pandas 2.
+    "cooler>=0.8.0",
+    "pandas>=1.3.3",
+    # Nothing in instaGRAAL imports pyfaidx (cooler uses it, as an extra of its
+    # own), so the bounds job cannot find a floor for it.
     "pyfaidx",
 ]
 
@@ -51,7 +60,9 @@ dependencies = [
 # gpu: the MCMC scaffolder (instagraal, and instagraal-endtoend's modes with
 # mcmc) runs on a CUDA GPU; building pycuda needs the CUDA toolkit.
 gpu = [
-    "pycuda",
+    # 2026.1: the version the GPU tests (test-gpu.yml) pass with. The bounds
+    # job cannot test it: it builds only where CUDA is.
+    "pycuda>=2026.1",
 ]
 
 [dependency-groups]
@@ -87,6 +98,15 @@ instagraal-pre = "instagraal.cli.pre:main"
 instagraal-refine = "instagraal.cli.refine:main"
 instagraal-stats = "instagraal.cli.stats:main"
 instagraal-test = "instagraal.cli.test:main"
+
+# pycuda publishes only an sdist, whose build needs CUDA: uv reads its
+# dependencies here instead of building it, so that `uv lock` resolves the gpu
+# extra anywhere (CPU CI, the bounds job, Dependabot). They are those of every
+# release since 2024.1.2: check them when a pycuda release changes them.
+[[tool.uv.dependency-metadata]]
+name = "pycuda"
+requires-python = "~=3.8"
+requires-dist = ["pytools>=2011.2", "platformdirs>=2.2.0", "mako"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/instagraal"]

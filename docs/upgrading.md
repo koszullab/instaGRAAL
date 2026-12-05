@@ -20,6 +20,9 @@
 - **pycuda is an extra.** `pip install instagraal` no longer installs pycuda:
   for the MCMC scaffolder, install `pip install "instagraal[gpu]"` (see
   [Installation](installation.md)). The Docker images have it.
+- **The `test` and `dev` extras are gone.** To work on instaGRAAL, `uv sync`
+  in a clone installs the development tools (see
+  [Contributing](contributing.md)).
 - **`instagraal-polish --junction` defaults to `NNNNNN`.** It joined the bins
   of different contigs with nothing, while `instagraal-post --junction`
   assumed 6 bp: their defaults now agree. For the former FASTA files, run
@@ -48,7 +51,7 @@ added the steps around the scaffolder.
 | `instagraal-polish -m plot` | `contig_composition.png`, written by every mode but `fasta` |
 | `instagraal-polish -j` (none by default) | `NNNNNN` by default |
 | pycuda built by hand, with OpenGL and Boost (`instagraal-setup`) | `pip install "instagraal[gpu]"` |
-| Python 3.4 or later | Python 3.10 to 3.12 |
+| Python 3.4 or later | Python 3.10 or later |
 
 New since 0.1: `instagraal-pre`, `instagraal-refine`, `instagraal-post`,
 `instagraal-endtoend`, `instagraal-stats` and `instagraal-test` (see the

@@ -1,6 +1,6 @@
 # Installation
 
-instaGRAAL needs Python 3.10 to 3.12. Every command installs from PyPI and
+instaGRAAL needs Python 3.10 or later. Every command installs from PyPI and
 runs on any machine, except the MCMC scaffolder, which needs an NVIDIA GPU, the
 CUDA toolkit and pycuda.
 
@@ -75,8 +75,8 @@ The development version is managed with [uv](https://docs.astral.sh/uv/):
 ```bash
 git clone https://github.com/koszullab/instaGRAAL.git
 cd instaGRAAL
-uv sync --extra test                # without a GPU
-uv sync --extra test --extra gpu    # with the CUDA toolkit
+uv sync                  # without a GPU
+uv sync --extra gpu      # with the CUDA toolkit
 uv run instagraal-endtoend --help
 ```
 

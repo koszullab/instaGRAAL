@@ -33,7 +33,7 @@ pip install instagraal            # every step but the MCMC scaffolder, on any m
 pip install "instagraal[gpu]"     # with the MCMC scaffolder: an NVIDIA GPU and the CUDA toolkit
 ```
 
-instaGRAAL needs Python 3.10 to 3.12. Docker images with CUDA are at
+instaGRAAL needs Python 3.10 or later. Docker images with CUDA are at
 `ghcr.io/koszullab/instagraal`. See
 [Installation](https://koszullab.github.io/instagraal/installation/) and
 [GPUs, CUDA and Docker](https://koszullab.github.io/instagraal/guides/gpu/).

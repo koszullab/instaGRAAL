@@ -81,7 +81,7 @@ jobs:
 
       - name: The wheel, installed in a clean environment, runs
         run: |
-          uv venv --python 3.12 "$RUNNER_TEMP/smoke"
+          uv venv --python 3.14 "$RUNNER_TEMP/smoke"
           uv pip install --python "$RUNNER_TEMP/smoke/bin/python" dist/*.whl
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/smoke/bin/instagraal" --version

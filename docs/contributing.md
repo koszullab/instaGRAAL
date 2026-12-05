@@ -14,10 +14,11 @@ then, from a clone of your fork:
 ```bash
 git clone https://github.com/koszullab/instaGRAAL.git
 cd instaGRAAL
-# instaGRAAL in editable mode, with the test and dev tools
-uv sync --python 3.12 --extra dev
+# instaGRAAL in editable mode, with the dev group (the test, lint and
+# release tools)
+uv sync
 # or, with the CUDA toolkit, pycuda too
-uv sync --python 3.12 --extra dev --extra gpu
+uv sync --extra gpu
 # optional: the pre-commit hooks, on every commit
 uv run pre-commit install
 ```

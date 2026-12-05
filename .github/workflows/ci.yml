@@ -64,18 +64,34 @@ jobs:
     # here on its second re-run, so that CI does not fail for want of a runner.
     # Re-runs started by hand always run.
     if: github.triggering_actor != 'github-actions[bot]' || fromJSON(github.run_attempt) < 3
+    # The next Python is allowed to fail.
+    continue-on-error: ${{ matrix.experimental == true }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
         include:
           - os: macos-latest
-            python-version: "3.12"
+            python-version: "3.14"
+          # The next Python, built from source where it has no wheel yet.
+          - os: ubuntu-latest
+            python-version: "3.15"
+            experimental: true
+            apt: libhdf5-dev pkg-config
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: What the next Python builds with
+        if: matrix.apt
+        env:
+          APT: ${{ matrix.apt }}
+        run: |
+          sudo apt-get update
+          # shellcheck disable=SC2086 # a list of packages
+          sudo apt-get install -y --no-install-recommends $APT
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
@@ -92,7 +108,7 @@ jobs:
 
       # One leg only: the newest Python, on Linux.
       - name: Coverage to Codecov
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: coverage.xml
@@ -119,7 +135,7 @@ jobs:
             python-version: "3.10"
           - bound: highest
             resolution: highest
-            python-version: "3.12"
+            python-version: "3.14"
     env:
       # Every uv command must see the same mode: `uv sync` re-locks when the
       # lockfile's resolution mode differs from the requested one, so setting
@@ -158,7 +174,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.10", "3.14"]
     steps:
       - uses: actions/checkout@v7
         with:

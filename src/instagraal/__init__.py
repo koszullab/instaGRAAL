@@ -6,3 +6,8 @@ __license__ = "GPLv3"
 __maintainer__ = "Lyam Baudry"
 __email__ = "lyam.baudry@pasteur.fr"
 __status__ = "Alpha"
+
+# The version is written once, in pyproject.toml (CONVENTIONS.md § 2).
+from .version import __version__
+
+__all__ = ["__version__"]

@@ -51,6 +51,7 @@ keywords:
 license: GPL-3.0-only
 line_length: 130
 maintainers: []
+next_python_apt: libhdf5-dev pkg-config
 owner: koszullab
 package: instagraal
 paper:
@@ -88,11 +89,8 @@ paper:
     year: 2020
 project_name: instaGRAAL
 pypi_only: true
-python_cap_reason: 'pycuda (the gpu extra) is tested on the GPU pods with Python 3.10
-    to 3.12 only; #14 set the cap without a reason. test-gpu.yml now runs 3.13 and
-    3.14 too: the cap goes once they pass there'
-python_dev: '3.12'
-python_max: '3.12'
+python_dev: '3.14'
+python_max: '3.14'
 released: '2026-04-27'
 repository: instaGRAAL
 ruff_version: 0.17.4
