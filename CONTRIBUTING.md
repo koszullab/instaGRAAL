@@ -1,7 +1,5 @@
 # Contributing
 
-Contributions are welcome: bug reports, suggestions, documentation and pull
-requests. The guide to contributing (the development set-up, the tests, the
-documentation and how a release is cut) is in the documentation:
-<https://koszullab.github.io/instagraal/contributing/>, written from
+How to set up instaGRAAL, test it, document it and release it:
+[the contributing page](https://koszullab.github.io/instaGRAAL/contributing/), written from
 [docs/contributing.md](docs/contributing.md).

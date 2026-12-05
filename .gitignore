@@ -1,99 +1,48 @@
-# Byte-compiled / optimized / DLL files
+# CONVENTIONS.md § 17: the standard Python list, then the repository's own
+# outputs. Never uv.lock or .python-version, which are committed.
+
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-
-# C extensions
 *.so
-
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+.eggs/
+build/
+dist/
+.venv/
 
-# PyInstaller
-*.manifest
-*.spec
-
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
+# Tests and coverage
+.pytest_cache/
 .coverage
 .coverage.*
-.cache
-nosetests.xml
 coverage.xml
-*.cover
-*.py,cover
-.hypothesis/
-.pytest_cache/
-
-# Type checkers
+htmlcov/
+.ruff_cache/
 .mypy_cache/
-.pyre/
-.pytype/
 
-# Environments
-.env
-.venv/
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+# The documentation site, as zensical builds it, and its cache, which a
+# .gitignore of its own hides from git but not from the sdist's builder
+/site/
+/.cache/
 
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# IDEs and editors
+# Editors and systems
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# OS files
 .DS_Store
-Thumbs.db
 
-# Logs
+# Instructions for coding agents are AGENTS.md, and nothing else
+# (CONVENTIONS.md § 21): a personal CLAUDE.md holding `@AGENTS.md` stays out.
+CLAUDE.md
+CLAUDE.local.md
+
+# The repository's own outputs: logs, and what instagraal writes in the
+# working directory (its sparsity plots, its pyramids)
 *.log
-
-# The documentation site, built by zensical (zensical.toml)
-/site/
-
-# pyenv
-.python-version
-
-# PEP 582
-__pypackages__/
-
-# User-specific files
 sparsity_*pdf
 pyramids/
 pre_out/
 pre_out0/
-
-# Generated example pipeline outputs (regenerate with `make`)
+# The example pipeline's outputs (regenerate with `make`)
 example/yeast
 tests/yeast/
 tests/data/out/
@@ -102,4 +51,3 @@ tests/data/yeast/out/
 tests/data/yeast/polish/
 tests/data/yeast/post/
 out/
-uv.lock

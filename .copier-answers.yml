@@ -1,0 +1,106 @@
+# Changes here are overwritten by `uvx copier update`: answer again there.
+_commit: v0.2.2
+_src_path: gh:js2264/chromokit
+authors:
+-   email: lyam.baudry@pasteur.fr
+    name: Lyam Baudry
+-   name: Hervé Marie-Nelly
+bioconda: false
+cli: scripts
+command: instagraal
+compiled_dependencies: false
+default_branch: master
+description: Large genome reassembly based on Hi-C data
+distribution: instagraal
+docs_url: https://koszullab.github.io/instaGRAAL/
+docstring_style: numpy
+doi: ''
+entry_point: instagraal.cli.main:main
+formats_page: formats.md
+gpu: true
+image: true
+image_arm64: false
+image_base: nvidia/cuda:11.8.0-devel-ubuntu22.04
+image_env: ''
+image_v_tags: false
+image_variants:
+-   base: nvidia/cuda:11.8.0-devel-ubuntu22.04
+    suffix: cuda11.8.0
+-   base: nvidia/cuda:12.4.1-devel-ubuntu22.04
+    suffix: cuda12.4.1
+-   base: nvidia/cuda:12.8.1-devel-ubuntu24.04
+    suffix: cuda12.8.1
+-   base: nvidia/cuda:13.2.1-devel-ubuntu24.04
+    suffix: cuda13.2.1
+install_run: '# The pipeline without a GPU, on the test data: its log and its report
+    beside its outputs.
+
+    cli instagraal-endtoend tests/data/yeast.contigs.fa.gz tests/data/yeast.pairs.gz
+    -e DpnII,HinfI --mode cpu -o out
+
+    ls out/final_genome.fa out/yeast.report.txt out/yeast.report_mqc.yaml out/yeast.report.html
+
+    grep -q "^## instagraal: v" out/yeast.instagraal_*.log
+
+    '
+install_source_builds: {}
+keywords:
+- hi-c
+- genome-assembly
+- scaffolding
+license: GPL-3.0-only
+line_length: 130
+maintainers: []
+owner: koszullab
+package: instagraal
+paper:
+    authors:
+    -   family: Baudry
+        given: Lyam
+    -   family: Guiglielmoni
+        given: Nadège
+    -   family: Marie-Nelly
+        given: Hervé
+    -   family: Cormier
+        given: Alexandre
+    -   family: Marbouty
+        given: Martial
+    -   family: Avia
+        given: Komlan
+    -   family: Mie
+        given: Yann Loe
+    -   family: Godfroy
+        given: Olivier
+    -   family: Sterck
+        given: Lieven
+    -   family: Cock
+        given: J. Mark
+    -   family: Zimmer
+        given: Christophe
+    -   family: Coelho
+        given: Susana M.
+    -   family: Koszul
+        given: Romain
+    doi: 10.1186/s13059-020-02041-z
+    journal: Genome Biology
+    title: 'instaGRAAL: chromosome-level quality scaffolding of genomes using a proximity
+        ligation-based scaffolder'
+    year: 2020
+project_name: instaGRAAL
+pypi_only: true
+python_cap_reason: 'pycuda (the gpu extra) is tested on the GPU pods with Python 3.10
+    to 3.12 only; #14 set the cap without a reason. test-gpu.yml now runs 3.13 and
+    3.14 too: the cap goes once they pass there'
+python_dev: '3.12'
+python_max: '3.12'
+released: '2026-04-27'
+repository: instaGRAAL
+ruff_version: 0.17.4
+sdist_test_data: true
+src_layout: true
+status: 3 - Alpha
+test_apt: ''
+test_data: tests/data
+ty_required: false
+version: 0.2.0
+version_module: ''

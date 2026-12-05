@@ -1,9 +1,3 @@
-.git
-.venv
-dist
-*.egg-info
-__pycache__
-*.pyc
-docs
-site
-overrides
+# The image needs the released wheel, nothing else (CONVENTIONS.md § 15).
+*
+!dist/*.whl
