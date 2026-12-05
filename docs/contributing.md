@@ -75,7 +75,7 @@ uv run pre-commit install                       # the hooks, on every commit
 ## Documentation
 
 The site is built from `docs/` by [Zensical](https://zensical.org) and served
-at <https://koszullab.github.io/instagraal/>.
+at <https://koszullab.github.io/instaGRAAL/>.
 
 ```bash
 uv run --only-group docs zensical serve    # preview: localhost:8000

@@ -36,7 +36,7 @@ change in your commands.
   its layout to `final_info_frags.txt`, whatever the mode. Above 5,000
   contigs, a run without `--mode` falls back to `legacy`.
   ([#53](https://github.com/koszullab/instaGRAAL/pull/53))
-- The documentation, at <https://koszullab.github.io/instagraal/>, built with
+- The documentation, at <https://koszullab.github.io/instaGRAAL/>, built with
   Zensical from `docs/`, in place of the Sphinx site on Read the Docs, with a
   showcase on 27 genomes binned from a mock-community metagenome.
 - Releases follow `bump-my-version`, which keeps the version of the package,
