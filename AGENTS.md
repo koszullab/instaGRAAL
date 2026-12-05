@@ -5,15 +5,17 @@ The instructions for coding agents, here and nowhere else (CONVENTIONS.md
 would switch Claude Code off reading it; a personal one holding the line
 `@AGENTS.md` is ignored by git.
 
-Large genome reassembly based on Hi-C data Read [README.md](README.md) and the
-[documentation](https://koszullab.github.io/instaGRAAL/) first; the project's conventions are
+Large genome reassembly based on Hi-C data. Read [README.md](README.md) and
+the [documentation](https://koszullab.github.io/instaGRAAL/) first; the
+project's conventions are
 [koszullab/.github's CONVENTIONS.md](https://github.com/koszullab/.github/blob/main/CONVENTIONS.md).
 
 ## Commands
 
 ```bash
 uv sync                                         # the environment
-uv run pytest                                   # the tests, with coverage
+uv sync --extra gpu                             # with pycuda: needs the CUDA toolkit
+uv run pytest                                   # the tests, with coverage; the GPU tests skip without a GPU
 uv run ruff check . && uv run ruff format .     # lint and format
 uv run ty check src                             # types
 uv run pre-commit install                       # the hooks
@@ -24,10 +26,14 @@ uv run bump-my-version bump minor               # a release (docs/contributing.m
 ## Layout
 
 ```text
-src/instagraal/                the package
-src/instagraal/_report/        chromokit's report kit: never edited (chromokit sync replaces it)
-tests/                       pytest; tests/data/ holds the test data
-docs/                        the site's pages; docs/cli.md is the command line's reference
+src/instagraal/                 the package
+src/instagraal/cli/             the console scripts: instagraal is main.py, instagraal-<name> <name>.py
+src/instagraal/kernels/         the CUDA kernels of the MCMC scaffolder
+src/instagraal/_report/         chromokit's report kit: never edited (chromokit sync replaces it)
+tests/                          pytest; tests/data/ holds the test data
+tests/test_instagraal_gpu.py    the GPU tests, which test-gpu.yml runs on rented GPUs
+docs/                           the site's pages; docs/cli.md is the command line's reference
+Makefile                        the steps one by one on the test data (make all, with a GPU)
 ```
 
 ## Rules
@@ -54,7 +60,18 @@ docs/                        the site's pages; docs/cli.md is the command line's
   github:js2264/chromokit check` verifies. The template's files take their
   changes from `uvx copier update`.
 - **GPU runs cost money**: ask before starting one. The GPU tests sit in
-  their own module, and skip themselves without a GPU.
+  their own module, and skip themselves without a GPU. test-gpu.yml rents a
+  pod per Python and CUDA version: on a pull request once it is ready for
+  review (a draft starts none), on a push to `master` whose message holds the
+  GPU marker (see `docs/contributing.md`), or by hand. Never write that marker
+  in a commit message or a pull request's title or description unless a GPU
+  run is wanted.
+- **pycuda is imported lazily**, inside the code that runs on the GPU: every
+  command's `--help`, and everything but the MCMC scaffolder, works without
+  it (release.yml checks the `--help` of each command).
+- **The MCMC scaffolder** (`instagraal.py`, `cuda_lib_gl_single.py`,
+  `gpustruct.py`, `kernels/`) runs only on a GPU, and only the GPU tests cover
+  it: a change there needs a GPU run, so ask first.
 
 ## Procedures
 

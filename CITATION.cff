@@ -25,6 +25,8 @@ preferred-citation:
   title: "instaGRAAL: chromosome-level quality scaffolding of genomes using a proximity ligation-based scaffolder"
   journal: "Genome Biology"
   year: 2020
+  volume: 21
+  start: 148
   doi: "10.1186/s13059-020-02041-z"
   authors:
     - family-names: "Baudry"
