@@ -84,7 +84,7 @@ cooler show post/yeast_scaffolds_binned.mcool::resolutions/1000 \
 import cooler
 
 clr = cooler.Cooler("post/yeast_scaffolds_binned.mcool::resolutions/1000")
-clr.chromsizes          # the scaffolds and their lengths
+clr.chromsizes  # the scaffolds and their lengths
 matrix = clr.matrix(balance=True).fetch("refined_scaffold_1")
 ```
 

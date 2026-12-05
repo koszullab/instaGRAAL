@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# coding: utf-8
 
 """Parsing and writing helpers for info_frags.txt / BED / FASTA files.
 
@@ -53,7 +52,7 @@ def parse_info_frags(info_frags):
     """
 
     new_scaffolds = {}
-    with open(info_frags, "r") as info_frags_handle:
+    with open(info_frags) as info_frags_handle:
         current_new_contig = None
         for raw_line in info_frags_handle:
             line = raw_line.rstrip("\r\n")
@@ -92,7 +91,7 @@ def parse_bed(bed_file):
             elif strand == "-":
                 ori = -1
             else:
-                raise ValueError("Error when parsing strand orientation: {}".format(strand))
+                raise ValueError(f"Error when parsing strand orientation: {strand}")
 
             if int(qual) > 0:
                 bed_bin = [query, -2, int(start), int(end), ori]
@@ -133,9 +132,9 @@ def write_info_frags(scaffolds, output="new_info_frags.txt"):
     scaffolds = format_info_frags(scaffolds)
     with open(output, "w") as info_frags_handle:
         for new_name, scaffold in scaffolds.items():
-            info_frags_handle.write(">{}\n".format(new_name))
+            info_frags_handle.write(f">{new_name}\n")
             header_line = "\t".join(["init_contig", "id_frag", "orientation", "start", "end"])
-            info_frags_handle.write("{}\n".format(header_line))
+            info_frags_handle.write(f"{header_line}\n")
             for my_bin in scaffold:
                 init_contig, id_frag, pos_start, pos_end, orientation = my_bin
                 assert orientation in {-1, 1}
@@ -148,7 +147,7 @@ def write_info_frags(scaffolds, output="new_info_frags.txt"):
                         str(pos_end),
                     ]
                 )
-                info_frags_handle.write("{}\n".format(my_line))
+                info_frags_handle.write(f"{my_line}\n")
 
 
 def write_fasta(init_fasta, info_frags, output=DEFAULT_NEW_GENOME_NAME, junction=False):
@@ -175,7 +174,7 @@ def write_fasta(init_fasta, info_frags, output=DEFAULT_NEW_GENOME_NAME, junction
             elif ori == -1:
                 pieces.append(str(seq_to_add.reverse_complement()))
             else:
-                raise ValueError("Invalid data in orientation field {}".format(ori))
+                raise ValueError(f"Invalid data in orientation field {ori}")
             previous_contig = init_contig
         my_new_records.append(SeqRecord(Seq("".join(pieces)), id=name, description=""))
     SeqIO.write(my_new_records, output, "fasta")

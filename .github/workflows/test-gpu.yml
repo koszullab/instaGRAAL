@@ -11,8 +11,9 @@ name: Test (GPU)
 #   4. gpu-pod-reaper.yml terminates CI pods older than POD_TTL_MINUTES + 15.
 #
 # Runs on pull requests that change what the GPU tests exercise (see
-# `paths`), on pushes whose commit message contains "[gpu]", and on manual
-# dispatch.
+# `paths`), once they are ready for review: a draft starts no pods, and
+# marking it ready does. Also on pushes to master whose commit message
+# contains "[gpu]", and on manual dispatch, on any branch.
 #
 # To retry, use "Re-run all jobs". "Re-run failed jobs" starts no pods: the
 # test jobs would wait for runners that no longer exist until GitHub drops
@@ -21,7 +22,9 @@ name: Test (GPU)
 on:
   workflow_dispatch:
   push:
+    branches: [master]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "src/**"
       - "tests/test_instagraal_gpu.py"
@@ -32,7 +35,7 @@ on:
       - ".github/runpod/**"
 
 concurrency:
-  group: gpu-tests-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -56,10 +59,12 @@ jobs:
     name: Start pods
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Pull requests from forks get no secrets: they cannot start pods.
+    # Pull requests from forks get no secrets: they cannot start pods. Nor do
+    # drafts, until they are marked ready for review.
     if: >-
       github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+      || (github.event_name == 'pull_request' && !github.event.pull_request.draft
+          && github.event.pull_request.head.repo.full_name == github.repository)
       || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gpu]'))
     outputs:
       matrix: ${{ steps.launch.outputs.matrix }}
@@ -118,7 +123,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Run the GPU tests (tests/test_instagraal_gpu.py) — one job per Python ×
-  # CUDA combo. Every other test runs on GitHub's runners (test-cpu.yml).
+  # CUDA combo. Every other test runs on GitHub's runners (ci.yml).
   # ---------------------------------------------------------------------------
   test-gpu:
     name: Test (py${{ matrix.python-version }} / CUDA ${{ matrix.cuda-version }})
@@ -137,32 +142,37 @@ jobs:
       - name: Set up CUDA environment
         run: |
           echo "/usr/local/cuda/bin" >> "$GITHUB_PATH"
-          echo "CUDA_HOME=/usr/local/cuda" >> "$GITHUB_ENV"
-          echo "CUDA_INC_DIR=/usr/local/cuda/include" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=/usr/local/cuda/lib64:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          {
+            echo "CUDA_HOME=/usr/local/cuda"
+            echo "CUDA_INC_DIR=/usr/local/cuda/include"
+            echo "LD_LIBRARY_PATH=/usr/local/cuda/lib64:${LD_LIBRARY_PATH:-}"
+          } >> "$GITHUB_ENV"
 
       - name: Verify CUDA toolkit
         run: nvcc --version
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install instagraal with GPU and test extras
-        run: pip install ".[gpu,test]"
+      # uv.lock's environment, with the gpu extra: uv builds pycuda here,
+      # against the pod's CUDA.
+      - name: The locked environment, with the gpu extra
+        run: uv sync --locked --extra gpu
 
       # The GPU tests skip themselves when pycuda cannot use the GPU: fail here
       # instead, so that a host whose CUDA does not work cannot pass by
       # skipping every test.
       - name: Check that pycuda can use the GPU
-        run: python -c "import pycuda.driver as cuda; cuda.init(); assert cuda.Device.count() > 0, 'no CUDA device'"
+        run: uv run --locked python -c "import pycuda.driver as cuda; cuda.init(); assert cuda.Device.count() > 0, 'no CUDA device'"
 
-      - name: Run the GPU tests
-        run: pytest -v --tb=short --junitxml=test-results.xml tests/test_instagraal_gpu.py
+      - name: Run the GPU tests, with coverage
+        run: uv run --locked pytest -v --tb=short --junitxml=test-results.xml tests/test_instagraal_gpu.py
 
       - name: Upload test results
         if: always()
@@ -171,14 +181,18 @@ jobs:
           name: test-results-py${{ matrix.python-version }}-cuda${{ matrix.cuda-version }}
           path: test-results.xml
 
-      - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@v4
+      # Codecov adds these lines to those of ci.yml's tests (flag cpu): the
+      # project's 80 % counts both (CONVENTIONS.md § 13). One leg: the newest
+      # Python, with the newest CUDA.
+      - name: Coverage to Codecov
+        if: always() && matrix.python-version == '3.14' && matrix.cuda-version == '12.4.1'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          name: coverage-report-py${{ matrix.python-version }}-cuda${{ matrix.cuda-version }}
-          path: |
-            coverage.xml
-            htmlcov/
+          files: coverage.xml
+          flags: gpu
+          fail_ci_if_error: false
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   # ---------------------------------------------------------------------------
   # Terminate every pod of this run and deregister its runners. Runs even on

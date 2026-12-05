@@ -36,8 +36,13 @@ summary = run_refine(
     junction="NNNNNN",
     extend="on",
 )
-run_post(Path("pairs.gz"), Path("refined/refined_info_frags.txt"), Path("post"),
-         resolutions="1000,10000", junction_len=6)
+run_post(
+    Path("pairs.gz"),
+    Path("refined/refined_info_frags.txt"),
+    Path("post"),
+    resolutions="1000,10000",
+    junction_len=6,
+)
 ```
 
 `run_refine` returns a summary of the run (`summary["scaffolds"]`,
@@ -79,15 +84,20 @@ from instagraal.parse_info_frags import (
     write_info_frags,
 )
 
+
+def length(pieces):
+    return sum(end - start for _, _, start, end, _ in pieces)
+
+
 layout = parse_info_frags("refined/refined_info_frags.txt")
-largest = {
-    name: pieces
-    for name, pieces in layout.items()
-    if sum(end - start for _, _, start, end, _ in pieces) >= 500_000
-}
+largest = {name: pieces for name, pieces in layout.items() if length(pieces) >= 500_000}
 write_info_frags(largest, output="largest_info_frags.txt")
-write_fasta("contigs.fa", "largest_info_frags.txt", output="largest.fa",
-            junction="NNNNNN")
+write_fasta(
+    "contigs.fa",
+    "largest_info_frags.txt",
+    output="largest.fa",
+    junction="NNNNNN",
+)
 ```
 
 The steps of `instagraal-polish` take and return such dictionaries:

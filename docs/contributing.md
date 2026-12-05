@@ -29,11 +29,11 @@ Without the `gpu` extra, everything but the MCMC scaffolder works.
 ## Tests, lint and format
 
 ```bash
-uv run pytest                 # the tests; the GPU tests skip without a GPU
-uv run pytest --no-gpu        # skip the GPU tests explicitly
-uv run ruff check .           # lint
-uv run ruff format .          # format (line length 130)
-uv run mypy src               # type check (not run by CI)
+uv run pytest                                   # the tests, with coverage; the GPU tests skip without a GPU
+uv run pytest --no-gpu                          # skip the GPU tests explicitly
+uv run ruff check . && uv run ruff format .     # lint and format (line length 130)
+uv run ty check src                             # types (advisory: CI reports, and does not fail)
+uv run pre-commit install                       # the hooks, on every commit
 ```
 
 - New functions come with tests in `tests/`. The test data, in `tests/data/`,
@@ -41,15 +41,32 @@ uv run mypy src               # type check (not run by CI)
   Hi-C pairs on it: `scripts/generate_test_data.sh` makes them, and they are
   archived on Zenodo ([10.5281/zenodo.19813387](https://doi.org/10.5281/zenodo.19813387)).
   The `Makefile` runs the steps one by one on them (`make all`, with a GPU).
-- [test-cpu.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/test-cpu.yml)
-  runs the tests on Python 3.10 to 3.12, without pycuda, on every push and
-  pull request.
+- Coverage stays at 80 %, for the package as a whole and for the lines a pull
+  request changes, the GPU tests' included: Codecov checks both. Before
+  pushing, `uv run pytest` reports the first, and
+  `uv run diff-cover coverage.xml --compare-branch=origin/master --fail-under=80`
+  the second.
+- [ci.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/ci.yml)
+  runs on pushes to `master`, on every pull request, by hand and every week:
+  the lint (`uv lock --check`, ruff, ty, actionlint and zizmor); the tests on
+  Python 3.10 to 3.14, and 3.14 on macOS, without pycuda; the next Python,
+  allowed to fail; the tests at the oldest versions the dependency floors
+  allow, and at the newest (`bounds`); and the wheel installed as a user
+  installs it, on Linux and macOS, x86-64 and arm64, with a short run of
+  `instagraal-endtoend --mode cpu`.
 - [test-gpu.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/test-gpu.yml)
   runs `tests/test_instagraal_gpu.py` on GPU pods rented from RunPod, for each
   Python version and CUDA 12.1 and 12.4: on pull requests that change the
-  sources, the GPU tests, `conftest.py` or the test data; on pushes whose
-  commit message holds `[gpu]`; and by hand. Pods are billed until they stop:
-  the workflow and `gpu-pod-reaper.yml` terminate them.
+  sources, the GPU tests, `conftest.py` or the test data, once they are ready
+  for review (a draft starts no pods); on pushes to `master` whose commit
+  message holds `[gpu]`; and by hand, on any branch. Pods are billed until
+  they stop: the workflow and `gpu-pod-reaper.yml` terminate them.
+- [changelog.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/changelog.yml)
+  fails a pull request that changes `src/` without an entry in
+  `docs/changelog.md`, unless it is labelled `no-changelog`.
+- Dependabot updates `uv.lock`, the workflows' actions and the Docker base
+  image every week. Its grouped pull request of uv's minor and patch updates
+  merges itself once the required checks pass; the others wait for a review.
 - Docstrings follow the [numpydoc standard](https://numpydoc.readthedocs.io/en/latest/format.html):
   they make the [Python API reference](api/pre.md).
 

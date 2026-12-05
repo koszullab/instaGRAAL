@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 
-import numpy as np
 import struct
+
+import numpy as np
 import pycuda.driver as cuda
 
 
-class GPUStruct(object):
+class GPUStruct:
     def __init__(self, objs):
         """
         Initialize the link to the struct on the GPU device.

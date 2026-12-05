@@ -12,13 +12,13 @@ import cooler
 import pytest
 
 from instagraal.post import (
+    _binnify,
     _build_liftover_index,
     _build_new_bins,
+    _fragment_pixels_to_scaffold_pixels,
     _pos_to_new_bin,
     _pos_to_new_coords,
     _scaffold_bins_from_extended,
-    _fragment_pixels_to_scaffold_pixels,
-    _binnify,
 )
 
 # ---------------------------------------------------------------------------

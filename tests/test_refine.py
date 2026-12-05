@@ -16,9 +16,9 @@ import pytest
 from Bio import SeqIO
 from click.testing import CliRunner
 
+import instagraal.refine as refine_module
 from instagraal.cli.refine import main as refine_main
 from instagraal.parse_info_frags import parse_info_frags, write_info_frags
-import instagraal.refine as refine_module
 from instagraal.refine import (
     EndScores,
     build_scaffolds,
@@ -278,7 +278,7 @@ def test_refine_leaves_short_contigs_without_contacts_alone(with_short_contig, t
     summary = _refine_short(data, tmp_path, {"scaffold1": TRUE_ORDER}, cool=cool)
     assert summary["short_placed"] == 0
     scaffolds = parse_info_frags(str(tmp_path / "out" / "refined_info_frags.txt"))
-    assert [["ctg2"]] == [[b[0] for b in bins] for bins in scaffolds.values() if any(b[0] == "ctg2" for b in bins)]
+    assert [[b[0] for b in bins] for bins in scaffolds.values() if any(b[0] == "ctg2" for b in bins)] == [["ctg2"]]
 
 
 def test_refine_no_place_short(with_short_contig, tmp_path):

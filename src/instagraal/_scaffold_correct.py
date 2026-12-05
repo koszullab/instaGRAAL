@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# coding: utf-8
 
 """Scaffold correction algorithms: inversion, rearrangement, DNA recovery.
 
@@ -342,7 +341,7 @@ def rearrange_intra_scaffolds(scaffolds):
             block_length = len(my_bins)
             block_name = my_bins[0][0]
 
-            if block_name in ordering.keys():
+            if block_name in ordering:
                 if block_length > ordering[block_name][1]:
                     ordering[block_name] = (order, block_length)
             else:
@@ -505,10 +504,10 @@ def find_lost_dna(init_fasta, scaffolds, output_file=None):
                             start, end = chunk[2], chunk[3]
                         except ValueError:
                             continue
-                        header_line = ">{}_{}_{}\n".format(name, start, end)
+                        header_line = f">{name}_{start}_{end}\n"
                         output_handle.write(header_line)
                         sequence = fasta_dict[name][start:end]
-                        sequence_line = "{}\n".format(sequence)
+                        sequence_line = f"{sequence}\n"
                         output_handle.write(sequence_line)
         except OSError:
             print("Couldn't write fasta file.")
@@ -581,7 +580,7 @@ def integrate_lost_dna(scaffolds, lost_dna_positions):
         left = [chunk for chunk in chunks if (contig, chunk[2], chunk[3]) not in used]
         for chunk in left:
             if contig in contigs_in_assembly or len(chunks) > 1:
-                new_name = "{}_{}_{}".format(contig, chunk[2], chunk[3])
+                new_name = f"{contig}_{chunk[2]}_{chunk[3]}"
             else:
                 new_name = contig
             while new_name in new_scaffolds:
@@ -598,6 +597,6 @@ def integrate_lost_dna(scaffolds, lost_dna_positions):
 
 def is_block(bin_list):
     """Check if a bin list has exclusively consecutive bin ids."""
-    id_set = set((my_bin[1] for my_bin in bin_list))
+    id_set = set(my_bin[1] for my_bin in bin_list)
     start_id, end_id = min(id_set), max(id_set)
     return id_set == set(range(start_id, end_id + 1))

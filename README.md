@@ -2,7 +2,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/instagraal.svg)](https://pypi.org/project/instagraal/)
 ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/instagraal.svg)
-[![Tests](https://github.com/koszullab/instaGRAAL/actions/workflows/test-cpu.yml/badge.svg)](https://github.com/koszullab/instaGRAAL/actions/workflows/test-cpu.yml)
+[![CI](https://github.com/koszullab/instaGRAAL/actions/workflows/ci.yml/badge.svg)](https://github.com/koszullab/instaGRAAL/actions/workflows/ci.yml)
 [![Docs](https://github.com/koszullab/instaGRAAL/actions/workflows/docs.yml/badge.svg)](https://koszullab.github.io/instagraal/)
 [![DOI](https://img.shields.io/badge/DOI-10.1186%2Fs13059--020--02041--z-blue)](https://doi.org/10.1186/s13059-020-02041-z)
 [![License: GPLv3](https://img.shields.io/badge/License-GPL%203-0298c3.svg)](https://opensource.org/licenses/GPL-3.0)

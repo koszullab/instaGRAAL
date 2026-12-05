@@ -138,6 +138,21 @@ ignore = [
     "E501",  # the formatter wraps code; long strings and docstrings are allowed
 ]
 
+[tool.ruff.lint.per-file-ignores]
+# The scaffolder of instaGRAAL 0.1, which only the GPU tests run, and the
+# polishing code around it: ruff calls none of these rewrites safe, so they
+# wait for a change of their own, tested where the code runs.
+"src/instagraal/{_scaffold_correct,cuda_lib_gl_single,gpustruct,instagraal,leastsqbound,pyramid_sparse,simu_single,vector}.py" = [
+    "UP031",  # printf-style formatting
+    "SIM108",  # an if-else block rather than a conditional expression
+    "SIM109",  # comparisons joined by `or` rather than `in`
+    "SIM113",  # a counter beside the loop rather than enumerate()
+    "SIM115",  # open() without a context manager
+    "SIM201",  # `not a == b`
+]
+# matplotlib is imported after the module's constants.
+"src/instagraal/init_nuisance.py" = ["E402"]
+
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
 

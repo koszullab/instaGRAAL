@@ -2,13 +2,13 @@
 
 import os
 from typing import Any
-from . import pyramid_sparse as pyr
 
-import numpy as np
-from .cuda_lib_gl_single import sampler as sampler_lib
 import matplotlib.pyplot as plt
+import numpy as np
 
 from . import log
+from . import pyramid_sparse as pyr
+from .cuda_lib_gl_single import sampler as sampler_lib
 from .log import logger
 
 logger.setLevel(log.CURRENT_LOG_LEVEL)
@@ -100,7 +100,7 @@ class simulation:
         self.create_sub_frags()
 
         self.mean_squared_frags_per_bin = np.float32((self.collect_accu_frags.mean()) ** 2)
-        logger.info("mean frag area = {}".format(self.mean_squared_frags_per_bin))
+        logger.info(f"mean frag area = {self.mean_squared_frags_per_bin}")
         # self.gl_window = gl_window
         # DEFINE REPEATED SEQ ####
         (
@@ -157,11 +157,11 @@ class simulation:
 
         id_start = np.nonzero(self.sampler.gpu_vect_frags.start_bp == 0)[0]
         max_dist_kb = self.sampler.gpu_vect_frags.l_cont_bp[id_start].max() / 1000.0
-        logger.info("max dist kb = {}".format(max_dist_kb))
+        logger.info(f"max dist kb = {max_dist_kb}")
         # size_bin_kb = self.sampler.gpu_vect_frags.len_bp.mean() / 1000.0
         mean_size_bin_kb = self.new_sub_S_o_A_frags["len_bp"].mean() / 1000.0
 
-        logger.info("mean size kb = {}".format(mean_size_bin_kb))
+        logger.info(f"mean size kb = {mean_size_bin_kb}")
 
         logger.info("min fragment length =  {}".format(self.new_sub_S_o_A_frags["len_bp"].min() / 1000.0))
         if is_simu:
@@ -212,7 +212,7 @@ class simulation:
         std_coverage = coverage.std()
         mean_coverage_ext = mean_coverage - 0.1 * std_coverage
         candidates_low = np.nonzero(coverage < mean_coverage_ext)[0]
-        logger.info("n discarded frag of low coverage = {}".format(candidates_low.shape[0]))
+        logger.info(f"n discarded frag of low coverage = {candidates_low.shape[0]}")
         for init_f in candidates_low:
             dis = self.frag_dispatcher[init_f]
             ids = self.collector_id_repeats[dis["x"] : dis["y"]]
@@ -412,7 +412,7 @@ class simulation:
                 max_id_F += 1
                 max_id_C += 1
 
-        logger.info("MAX ID CONTIG = {}".format(max_id_C))
+        logger.info(f"MAX ID CONTIG = {max_id_C}")
 
         modified_vect_frags["pos"] = np.array(modified_vect_frags["pos"], dtype=np.int32)
         modified_vect_frags["sub_pos"] = np.array(modified_vect_frags["sub_pos"], dtype=np.int32)
@@ -528,7 +528,7 @@ class simulation:
             for i in range(0, n_subs):
                 sub_candidates_dup.append(tmp_sub_ids[i])
                 sub_candidates_output_data.append((tmp_sub_ids[i], estim_n_dup))
-        logger.info("N frag duplicated = {}".format(len(candidates_dup)))
+        logger.info(f"N frag duplicated = {len(candidates_dup)}")
         return (
             candidates_dup,
             output_data,

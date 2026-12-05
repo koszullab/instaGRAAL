@@ -1,25 +1,21 @@
 #!/usr/bin/env python3
 
-import numpy as np
-
-import pycuda.tools
-from pycuda import characterize
-import pycuda.driver as cuda
-import pycuda.compiler
-from .gpustruct import GPUStruct
-from pycuda import gpuarray as ga
-
 import time
-import matplotlib.pyplot as plt
-
-from . import optim_rippe_curve_update as opti
-from . import init_nuisance as nuis
-
-import scipy as scp
-
 from importlib.resources import files as _pkg_files
 
+import matplotlib.pyplot as plt
+import numpy as np
+import pycuda.compiler
+import pycuda.driver as cuda
+import pycuda.tools
+import scipy as scp
+from pycuda import characterize
+from pycuda import gpuarray as ga
+
+from . import init_nuisance as nuis
 from . import log
+from . import optim_rippe_curve_update as opti
+from .gpustruct import GPUStruct
 from .log import logger
 
 logger.setLevel(log.CURRENT_LOG_LEVEL)
@@ -282,8 +278,8 @@ class sampler:
         )
 
         free, total = cuda.mem_get_info()
-        logger.debug(("Global memory occupancy after init:%f%% free" % (free * 100.0 / total)))
-        logger.debug(("Global free memory after init:%i Mo free" % (free / 10**6.0)))
+        logger.debug("Global memory occupancy after init:%f%% free" % (free * 100.0 / total))
+        logger.debug("Global free memory after init:%i Mo free" % (free / 10**6.0))
 
         logger.info("loading kernels ...")
         kernel_adapt_entry_point = str(_pkg_files("instagraal").joinpath("kernels/kernel_sparse_adapt.cu"))
@@ -643,7 +639,7 @@ class sampler:
         # total_mem_sparse += self.sub_sampled_sparse_matrix.data.nbytes +
         # self.sub_sampled_sparse_matrix.indptr.nbytes + \
         #                     self.sub_sampled_sparse_matrix.indices.nbytes
-        logger.info("total mem used by sparse data = {}".format(np.float32(total_mem_sparse) / 10**6.0))
+        logger.info(f"total mem used by sparse data = {np.float32(total_mem_sparse) / 10**6.0}")
 
     def sparse_data_4_gl(self, precision):
         # create sparse data 4 opengl purposes. take only value above limit
@@ -687,9 +683,7 @@ class sampler:
                         next_t1 = tmp
                         swap = -1
                     if prev_t0 == prev_t1:
-                        if prev_t0 == -1:
-                            d -= 1
-                        elif not (self.np_init_orientable[prev_t1]):
+                        if prev_t0 == -1 or not (self.np_init_orientable[prev_t1]):
                             d -= 1
                         else:
                             d -= 0.5
@@ -698,9 +692,7 @@ class sampler:
                             if ori_prev_t0 == swap * ori_prev_t1:
                                 d -= 0.5
                     if next_t0 == next_t1:
-                        if next_t0 == -1:
-                            d -= 1
-                        elif not (self.np_init_orientable[next_t1]):
+                        if next_t0 == -1 or not (self.np_init_orientable[next_t1]):
                             d -= 1
                         else:
                             d -= 0.5
@@ -1520,11 +1512,11 @@ class sampler:
 
     def loadProgram(self, filename):
         # read in the Cuda source file as a string
-        f = open(filename, "r")
+        f = open(filename)
         raw_fstr = "".join(f.readlines())
         f.close()
         if self.active_insert_blocks:
-            logger.info("size array in shared memory = {}".format(str(self.n_tmp_struct * self.size_block_4_sub)))
+            logger.info(f"size array in shared memory = {self.n_tmp_struct * self.size_block_4_sub!s}")
             fstr = (
                 raw_fstr.replace(
                     "N_STRUCT_BY_BLOCK_SIZE",
@@ -1629,7 +1621,7 @@ class sampler:
             pos = np.nonzero(all_idx == i)[0][0]
             line = list(all_idx)
             line.pop(pos)
-            logger.info("filtering neighbourhood of : {}".format(i))
+            logger.info(f"filtering neighbourhood of : {i}")
             for j in self.list_to_pop_out:
                 line = np.array(line)
                 pos = np.nonzero(line == j)[0][0]
@@ -2326,20 +2318,20 @@ class sampler:
 
         p, self.y_estim = opti.estimate_param_rippe(self.mean_contacts_upd, self.bins_upd)
         ##########################################
-        logger.info("p from estimate parameters  = {}".format(p))
+        logger.info(f"p from estimate parameters  = {p}")
         # p = list(p[0])
         # p[3] = 2
         # p = tuple(p)
         ##########################################
         fit_param = p
-        logger.info("mean value trans = {}".format(self.mean_value_trans))
+        logger.info(f"mean value trans = {self.mean_value_trans}")
         ##########################################
         logger.info("BEWARE!!! : I will lower mean value trans  !!!")
         self.mean_value_trans = self.mean_value_trans / 10.0
         ##########################################
 
         estim_max_dist = opti.estimate_max_dist_intra(fit_param, self.mean_value_trans)
-        logger.info("estimate max dist cis trans = {}".format(estim_max_dist))
+        logger.info(f"estimate max dist cis trans = {estim_max_dist}")
         self.param_simu = self.setup_rippe_parameters(fit_param, estim_max_dist)
         self.param_simu_test = self.param_simu
         self.gpu_param_simu = cuda.mem_alloc(self.param_simu.nbytes)
@@ -2455,10 +2447,10 @@ class sampler:
         ##########################################
         fit_param = p.x
         ##########################################
-        logger.info("mean value trans = {}".format(self.mean_value_trans))
+        logger.info(f"mean value trans = {self.mean_value_trans}")
         ##########################################
         estim_max_dist = nuis.estimate_max_dist_intra(fit_param, self.mean_value_trans)
-        logger.info("max distance cis/trans = {}".format(estim_max_dist))
+        logger.info(f"max distance cis/trans = {estim_max_dist}")
         ##########################################
         self.param_simu = self.setup_model_parameters(fit_param, estim_max_dist)
         self.gpu_param_simu = cuda.mem_alloc(self.param_simu.nbytes)
@@ -2479,7 +2471,7 @@ class sampler:
             self.gpu_vect_frags.copy_from_gpu()
             max_id = self.gpu_vect_frags.id_c.max()
             if self.gpu_vect_frags.rep[id] == 1:
-                logger.info("id repeats = {}".format(id))
+                logger.info(f"id repeats = {id}")
                 mode = 7
                 self.test_copy_struct(id, id_f_ins, mode, max_id)
 
@@ -2541,7 +2533,7 @@ class sampler:
                 logger.info("problem null contig !!!!")
                 input("what shoud I do????")
         logger.info("genome exploded")
-        logger.info("max id = {}".format(max_id))
+        logger.info(f"max id = {max_id}")
 
     def apply_replay_simu(self, id_fA, id_fB, op_sampled, dt):
         self.modify_gl_cuda_buffer(id_fA, dt)
@@ -2888,14 +2880,14 @@ class sampler:
             self.gpu_sub_sp_no_rep_cols,
         )
         t_end = time.time()
-        logger.info("GPU thrust sort 1: elapsed time  = {}".format(t_end - t_start))
+        logger.info(f"GPU thrust sort 1: elapsed time  = {t_end - t_start}")
         self.thrust_module.sort_by_keys_zip(
             self.gpu_sub_sp_no_rep_rows,
             int(self.n_sub_vals),
             self.gpu_sub_sp_no_rep_data,
         )
         t_end_2 = time.time()
-        logger.info("GPU thrust sort 2: elapsed time  = {}".format(t_end_2 - t_end))
+        logger.info(f"GPU thrust sort 2: elapsed time  = {t_end_2 - t_end}")
 
     def prepare_sparse_call(self):
         size_block = 512
@@ -2927,7 +2919,7 @@ class sampler:
         end.record()
         end.synchronize()
         elapsed_seconds = end.time_since(start) * 1e-3
-        logger.debug("GPU prepare sparse call: elapsed time  = {}".format(elapsed_seconds))
+        logger.debug(f"GPU prepare sparse call: elapsed time  = {elapsed_seconds}")
 
     def return_rippe_vals(self, p0):
         y_eval = opti.peval(self.bins, p0)
@@ -3060,7 +3052,7 @@ class sampler:
         self.distri_frags = dict()
         fact = 3.0
         # print "N frags = ", self.n_frags
-        logger.info("Shape sub mat = {}".format(self.sym_sub_sampled_sparse_matrix.shape))
+        logger.info(f"Shape sub mat = {self.sym_sub_sampled_sparse_matrix.shape}")
         # print "shape indices = ",
         # self.sub_sampled_sparse_matrix.indices.shape
         # print "shape indptr = ", self.sub_sampled_sparse_matrix.indptr.shape
@@ -3171,8 +3163,8 @@ class sampler:
         self.gpu_vect_frags.__del__()
         self.rng_states.free()
         free, total = cuda.mem_get_info()
-        logger.debug(("Global memory occupancy after cleaning processes: %f%% free" % (free * 100 / total)))
-        logger.debug(("Global free memory  :%i Mo free" % (free / 10**6)))
+        logger.debug("Global memory occupancy after cleaning processes: %f%% free" % (free * 100 / total))
+        logger.debug("Global free memory  :%i Mo free" % (free / 10**6))
         self.ctx.detach()
         del self.module
 

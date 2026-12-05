@@ -9,8 +9,8 @@ import pathlib
 
 import pytest
 from Bio import SeqIO
-from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
+from Bio.SeqRecord import SeqRecord
 
 from instagraal.assembly_stats import (
     compute_assembly_stats,
