@@ -50,7 +50,8 @@ keywords:
 - scaffolding
 license: GPL-3.0-only
 line_length: 130
-maintainers: []
+maintainers:
+-   name: Jacques Serizay
 next_python_apt: libhdf5-dev pkg-config
 owner: koszullab
 package: instagraal

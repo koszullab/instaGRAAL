@@ -16,8 +16,7 @@ authors = [
     { name = "Hervé Marie-Nelly" },
 ]
 maintainers = [
-    { name = "Lyam Baudry", email = "lyam.baudry@pasteur.fr" },
-    { name = "Hervé Marie-Nelly" },
+    { name = "Jacques Serizay" },
 ]
 keywords = ["hi-c", "genome-assembly", "scaffolding"]
 classifiers = [
