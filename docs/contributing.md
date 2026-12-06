@@ -45,7 +45,9 @@ uv run pre-commit install                       # the hooks, on every commit
   request changes, the GPU tests' included: Codecov checks both. Before
   pushing, `uv run pytest` reports the first, and
   `uv run diff-cover coverage.xml --compare-branch=origin/master --fail-under=80`
-  the second.
+  the second. Neither counts the MCMC scaffolder's modules, which need a GPU
+  and which only the GPU tests run (`[tool.coverage.run]` in `pyproject.toml`
+  lists them).
 - [ci.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/ci.yml)
   runs on pushes to `master`, on every pull request, by hand and every week:
   the lint (`uv lock --check`, ruff, ty, actionlint and zizmor); the tests on

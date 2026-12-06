@@ -49,6 +49,8 @@ Makefile                        the steps one by one on the test data (make all,
   that says why.
 - **Coverage stays at 80 %**, overall and on the lines a pull request changes:
   `uv run diff-cover coverage.xml --compare-branch=origin/master --fail-under=80`.
+  Neither figure counts the MCMC scaffolder's modules, which
+  `[tool.coverage.run]` in `pyproject.toml` lists.
 - **The command line is tested in-process**, with click's `CliRunner`; a
   subprocess is for third-party programs only.
 - **Diagnostics go through logging** (`logging.getLogger("instagraal")`),
