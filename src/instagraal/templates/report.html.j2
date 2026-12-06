@@ -1,0 +1,208 @@
+{#- The page of instaGRAAL's report of a run (instagraal-report, instagraal.report):
+    chromokit's report kit, in src/instagraal/_report/, gives its header,
+    navigation, cards, tables, plots and footer; this template, its sections.
+    The kit's files are chromokit's: put instaGRAAL's own page here. -#}
+{% extends "_report/base.html.j2" %}
+{% import "_report/macros.html.j2" as kit %}
+{% set meta = report.report %}
+{% set contigs = report.contigs %}
+{% set scaffolds = report.scaffolds %}
+{% set run = report.run if "run" in report else {} %}
+{% set refine = report.refine if "refine" in report else none %}
+{% set contacts = report.contacts if "contacts" in report else none %}
+{% set nav = [("assembly", "Assembly"), ("scaffolds", "Scaffolds")] + ([("joins", "Joins")] if refine else []) + [("maps", "Contact maps")] %}
+
+{#- A share, as a percent with one decimal; NA when missing. -#}
+{% macro pct(fraction) -%}
+{%- if fraction is none -%}NA{%- else -%}{{ kit.number(fraction * 100, 1) }}%{%- endif -%}
+{%- endmacro %}
+
+{% block head %}
+<style>
+.ig-map { margin: 0; }
+.ig-map img { display: block; width: 100%; height: auto; border: 1px solid var(--cx-border); border-radius: var(--cx-radius); }
+.ig-map figcaption { margin: calc(1 * var(--cx-rem)) 0 calc(0.4 * var(--cx-rem)); font: 600 calc(0.9375 * var(--cx-rem)) / 1.4 var(--cx-sans); color: var(--cx-text); }
+</style>
+{% endblock %}
+
+{% block overview %}
+<p class="cx-report__lead">The assembly before scaffolding, the contigs, and after, the scaffolds of <code>final_genome.fa</code>{% if run.mode is defined and run.mode %}, from the steps of <code>--mode {{ run.mode }}</code>{% endif %}. The first cards are the run's row in MultiQC's General Statistics.</p>
+<div class="cx-report__cards">
+  {% for card in key_numbers %}
+  {{ kit.stat(card.label, card.value, card.detail) }}
+  {% endfor %}
+  {{ kit.stat("Contigs", kit.number(contigs.contigs), "before scaffolding, " ~ kit.mbp(contigs.contigs_bp)) }}
+  {{ kit.stat("Joins", kit.number(scaffolds.joins), kit.number(scaffolds.scaffolded_contigs) ~ " contigs in scaffolds of several") }}
+  {% if contacts %}
+  {{ kit.stat("Within a sequence", pct(contacts.intra_contig_fraction) ~ " → " ~ pct(contacts.intra_scaffold_fraction), "of the contacts: within a contig before, a scaffold after") }}
+  {% endif %}
+  {% if refine %}
+  {{ kit.stat("Circular", kit.number(refine.circular_scaffolds), "scaffolds closed by refine") }}
+  {% endif %}
+</div>
+<div class="cx-report__grid">
+  {{ kit.plot("plot-nx", "Nx, before and after: the length of the sequence that reaches x % of the assembly") }}
+</div>
+{% endblock %}
+
+{% block sections %}
+<section id="assembly" class="cx-report__section">
+  <h2>Assembly</h2>
+  <p class="cx-report__lead">instagraal-stats' numbers, before and after: the contigs that instagraal-pre read (<code>pre/info_contigs.txt</code>), and the scaffolds of the final assembly.</p>
+  {% set rows = [
+    ("Sequences", contigs.contigs, scaffolds.scaffolds, 0),
+    ("Total length (bp)", contigs.contigs_bp, scaffolds.scaffolds_bp, 0),
+    ("Largest (bp)", contigs.contig_max_bp, scaffolds.scaffold_max_bp, 0),
+    ("Shortest (bp)", contigs.contig_min_bp, scaffolds.scaffold_min_bp, 0),
+    ("Mean length (bp)", contigs.contig_mean_bp, scaffolds.scaffold_mean_bp, 1),
+    ("Median length (bp)", contigs.contig_median_bp, scaffolds.scaffold_median_bp, 1),
+    ("N50 (bp)", contigs.contig_n50_bp, scaffolds.scaffold_n50_bp, 0),
+    ("L50", contigs.contig_l50, scaffolds.scaffold_l50, 0),
+    ("N90 (bp)", contigs.contig_n90_bp, scaffolds.scaffold_n90_bp, 0),
+    ("L90", contigs.contig_l90, scaffolds.scaffold_l90, 0),
+    ("GC content (%)", contigs.gc_pct, scaffolds.gc_pct, 2),
+  ] %}
+  <div class="cx-report__scroll">
+  <table class="cx-table cx-report__table" id="table-assembly">
+    <thead><tr><th scope="col">Metric</th><th scope="col" class="cx-report__num">Contigs, before</th><th scope="col" class="cx-report__num">Scaffolds, after</th></tr></thead>
+    <tbody>
+    {% for label, before, after, digits in rows %}
+    <tr><th scope="row">{{ label }}</th><td class="cx-report__num">{{ kit.number(before, digits) }}</td><td class="cx-report__num">{{ kit.number(after, digits) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="scaffolds" class="cx-report__section">
+  <h2>Scaffolds</h2>
+  <p class="cx-report__lead">The scaffolds of the final assembly, <code>final_genome.fa</code>, in its order, and the contigs of each, from its layout, <code>final_info_frags.txt</code>: {{ kit.number(scaffolds.joins) }} joins between two contigs, which put {{ kit.number(scaffolds.scaffolded_contigs) }} of the {{ kit.number(contigs.contigs) }} contigs in scaffolds of several.</p>
+  {{ kit.plot("plot-scaffolds", "The longest scaffolds") }}
+  <h3>The scaffolds</h3>
+  {% set shown = tables.scaffolds[:page_rows] %}
+  {% if tables.scaffolds | length > shown | length %}
+  <p class="cx-report__note">The first {{ kit.number(shown | length) }} of the {{ kit.number(tables.scaffolds | length) }} scaffolds, in the order of the assembly: <code>{{ sample }}.report.txt</code> lists them all.</p>
+  {% endif %}
+  {{ kit.table_tools("table-scaffolds", sample ~ "_scaffolds.csv", "Filter the scaffolds") }}
+  <div class="cx-report__scroll">
+  <table class="cx-table cx-report__table" id="table-scaffolds" data-sortable>
+    <thead><tr><th scope="col">Scaffold</th><th scope="col" class="cx-report__num">Length (bp)</th><th scope="col" class="cx-report__num">Contigs</th><th scope="col" class="cx-report__num">GC (%)</th>{% if refine %}<th scope="col">Circular</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for row in shown %}
+    <tr>
+      <td>{{ row.scaffold }}</td>
+      <td class="cx-report__num" data-sort="{{ row.length_bp }}">{{ kit.number(row.length_bp) }}</td>
+      <td class="cx-report__num">{{ kit.number(row.contigs) }}</td>
+      <td class="cx-report__num" data-sort="{{ row.gc_pct if row.gc_pct is not none else '' }}">{{ kit.number(row.gc_pct, 2) }}</td>
+      {% if refine %}<td>{{ "circular" if row.circular else "" }}</td>{% endif %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{% if refine %}
+<section id="joins" class="cx-report__section">
+  <h2>Joins</h2>
+  <p class="cx-report__lead">How instagraal-refine joined the contigs, from the contacts next to their ends: its <code>junctions.tsv</code> and <code>refine_report.txt</code>, in <code>refined/</code>.</p>
+  <p class="cx-report__note">The first pass joins the contigs of at least 15 kb (by default) end to end; the second, if it ran, joins the scaffolds of the first, whole; then the shorter contigs are placed between them, from their contacts. A scaffold whose two outer ends join is circular, and refine recentres it on its GC skew when it can.</p>
+  {% set refine_facts = [
+    ("Joins, first pass", kit.number(refine.joins)),
+    ("Joins, second pass", kit.number(refine.second_pass_joins) if refine.second_pass else ("not run" if refine.second_pass is not none else "NA")),
+    ("Short contigs placed", (kit.number(refine.short_contigs_placed) ~ " of " ~ kit.number(refine.short_contigs)) if refine.short_contigs else "none"),
+    ("Circular scaffolds", kit.number(refine.circular_scaffolds) ~ ((", " ~ kit.number(refine.recentered_scaffolds) ~ " recentred") if refine.circular_scaffolds else "")),
+  ] %}
+  {% if refine.layout_joins is not none %}
+  {% set refine_facts = refine_facts + [
+    ("Joins of the input layout", kit.number(refine.layout_joins)),
+    ("Kept by refine", kit.number(refine.layout_kept) ~ " (" ~ pct(refine.layout_kept_fraction) ~ ")"),
+    ("Contradicted", kit.number(refine.layout_contradicted)),
+    ("Unsupported, unresolved", kit.number(refine.layout_unsupported) ~ ", " ~ kit.number(refine.layout_unresolved)),
+  ] %}
+  {% endif %}
+  {{ kit.facts(refine_facts) }}
+  <h3>Every join scored</h3>
+  {% set shown = tables.joins[:page_rows] %}
+  {% if tables.joins | length > shown | length %}
+  <p class="cx-report__note">The first {{ kit.number(shown | length) }} of the {{ kit.number(tables.joins | length) }} joins: <code>{{ sample }}.report.txt</code> and <code>refined/junctions.tsv</code> list them all.</p>
+  {% endif %}
+  <p class="cx-report__note"><em>input</em>: a join of the layout that refine checked (the MCMC's); <em>refined</em>: a join of the refined assembly. <em>score</em>: the log-likelihood ratio of a junction against the background; <em>obs/exp</em>: the contacts between the two ends, over those a junction would give.</p>
+  {{ kit.table_tools("table-joins", sample ~ "_joins.csv", "Filter the joins (scaffold, contig, status…)") }}
+  <div class="cx-report__scroll">
+  <table class="cx-table cx-report__table" id="table-joins" data-sortable>
+    <thead><tr><th scope="col">Layout</th><th scope="col">Scaffold</th><th scope="col">End A</th><th scope="col">End B</th><th scope="col" class="cx-report__num">Score</th><th scope="col" class="cx-report__num">Obs/exp</th><th scope="col" class="cx-report__num">Contacts</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {% for row in shown %}
+    <tr>
+      <td>{{ row.layout }}</td><td>{{ row.scaffold }}</td><td>{{ row.end_a }}</td><td>{{ row.end_b }}</td>
+      <td class="cx-report__num" data-sort="{{ row.score }}">{{ kit.number(row.score, 2) }}</td>
+      <td class="cx-report__num" data-sort="{{ row.obs_exp }}">{{ kit.number(row.obs_exp, 3) }}</td>
+      <td class="cx-report__num" data-sort="{{ row.contacts }}">{{ kit.number(row.contacts) }}</td>
+      <td>{{ row.status or "" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<section id="maps" class="cx-report__section">
+  <h2>Contact maps</h2>
+  <p class="cx-report__lead">The Hi-C contacts on the contigs, in the order of the input, as instagraal-pre drew them, and on the scaffolds, as instagraal-post drew them: a scaffold that holds a chromosome is one square on the diagonal.</p>
+  {% if contacts %}
+  {{ kit.facts([
+    ("Contacts", kit.number(contacts.contacts)),
+    ("Within a contig, before", pct(contacts.intra_contig_fraction)),
+    ("Within a scaffold, after", pct(contacts.intra_scaffold_fraction)),
+  ]) }}
+  {% endif %}
+  {% if links.maps.before or links.maps.after %}
+  <div class="cx-report__grid">
+    {% if links.maps.before %}
+    <figure class="ig-map"><figcaption>Before: the contigs</figcaption><a href="{{ links.maps.before }}"><img src="{{ links.maps.before }}" alt="The contact map of the contigs, before scaffolding"></a></figure>
+    {% endif %}
+    {% if links.maps.after %}
+    <figure class="ig-map"><figcaption>After: the scaffolds</figcaption><a href="{{ links.maps.after }}"><img src="{{ links.maps.after }}" alt="The contact map of the scaffolds, after scaffolding"></a></figure>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="cx-report__note">No picture of the maps beside this page: instagraal-pre and instagraal-post draw them, in <code>pre/</code> and <code>post/</code>.</p>
+  {% endif %}
+  {% if links.maps.ps %}
+  <figure class="ig-map"><figcaption>P(s): the contacts against the distance, on the contigs and on the scaffolds</figcaption><a href="{{ links.maps.ps }}"><img src="{{ links.maps.ps }}" alt="The contact probability against the distance, on the contigs and on the scaffolds"></a></figure>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block run %}
+{% if run %}
+<p class="cx-report__lead">The run, as the header of its log, <code>{{ meta.log }}</code>, records it: the version of instaGRAAL that ran it, when it started, then its options, as it took them.</p>
+{{ kit.keys(run) }}
+{% if tables.steps is defined %}
+<h3>Steps</h3>
+<div class="cx-report__scroll">
+<table class="cx-table cx-report__table" id="table-steps">
+  <thead><tr><th scope="col">Step</th><th scope="col">Program</th><th scope="col" class="cx-report__num">Seconds</th></tr></thead>
+  <tbody>
+  {% for row in tables.steps %}
+  <tr><td>{{ row.step }}</td><td><code>{{ row.program }}</code></td><td class="cx-report__num">{{ kit.number(row.seconds, 1) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+<details>
+  <summary>The command lines</summary>
+  {% for step, line in report.commands.items() %}{{ kit.command(line, step) }}{% endfor %}
+</details>
+{% else %}
+<p class="cx-report__note">No log of the run in its output directory: instagraal-endtoend writes it, <code>&lt;sample&gt;.instagraal_&lt;date&gt;.log</code>, with the run's options.</p>
+{% endif %}
+{% endblock %}
+
+{% block files %}
+<p class="cx-report__lead">The outputs of the run in its output directory, beside this page.</p>
+{{ kit.files(links.files, "No output of the run is beside this page.") }}
+{% endblock %}

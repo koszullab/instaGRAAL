@@ -82,6 +82,9 @@ out/
 ├── final_genome.fa         the scaffolds, whatever the mode
 ├── final_info_frags.txt    their layout
 ├── <name>.instagraal_<YYYYMMDDHHMMSS>.log   the log of the run
+├── <name>.report.html      the report of the run (instagraal-report)
+├── <name>.report.txt       its numbers, for scripts
+├── <name>.report_mqc.yaml  its row in MultiQC
 ├── pre/                    instagraal-pre
 │   ├── fragments_list.txt
 │   ├── info_contigs.txt
@@ -115,7 +118,15 @@ also writes two plots of the coverage filter (`sparsity_*.pdf`) in the
 current directory. The log of the run holds the options it ran with, then
 what it and its steps printed (see
 [File formats](../formats.md#the-log-of-a-run)).
-[File formats](../formats.md) describes every file.
+
+The run ends with its report, which `instagraal-report` writes from the
+output directory: open `<name>.report.html` in a browser for the assembly
+before and after, refine's joins, the contact maps and the steps of the run.
+`<name>.report.txt` holds its numbers, for scripts, and MultiQC
+(`multiqc out`) reads `<name>.report_mqc.yaml`: the N50 before and after,
+and the scaffolds, a row per sample. `instagraal-report out` writes it again
+(`--force` replaces it). [File formats](../formats.md#the-report-of-a-run)
+describes every number, and every other file.
 
 ## Options
 
@@ -153,7 +164,12 @@ instagraal-post pairs.gz out/refined/refined_info_frags.txt \
     --resolutions 1000 --output-dir out/post --junction 6
 instagraal-stats contigs.fa out/refined/refined_genome.fa \
     --labels "Input assembly,Refined assembly"
+instagraal-report out --prefix pairs --force
 ```
+
+Between `instagraal-refine` and `instagraal-post`, the run copies the last
+step's assembly and layout to `out/final_genome.fa` and
+`out/final_info_frags.txt`, which `instagraal-report` reads.
 
 The guides take each step in turn: [Preparing the contacts](pre.md),
 [Scaffolding on a GPU](scaffolding.md), [Refining the scaffolds](refine.md),

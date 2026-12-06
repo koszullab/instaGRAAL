@@ -12,6 +12,7 @@ instagraal-endtoend --version
 | Command | What it does |
 |---|---|
 | [`instagraal-endtoend`](#instagraal-endtoend) | Runs the pipeline: the steps below, as `--mode` says. |
+| [`instagraal-report`](#instagraal-report) | Writes the report of a run of the pipeline, from its output directory. |
 | [`instagraal-pre`](#instagraal-pre) | Makes the contact map of the restriction fragments, from the contigs and the pairs. |
 | [`instagraal`](#instagraal) | Scaffolds the bins of the contigs with the MCMC, on a GPU. |
 | [`instagraal-polish`](#instagraal-polish) | Polishes a layout of the MCMC. |
@@ -35,14 +36,14 @@ New to instaGRAAL? Start with the [Quickstart](quickstart.md) or
 | Junctions | The sequence between two contigs in a scaffold: `NNNNNN` by default with `instagraal-polish` and `instagraal-endtoend`, none by default with `instagraal-refine`, none in the MCMC's `genome.fasta`. `instagraal-post --junction` takes its length (see [Contact maps of the assembly](guides/post.md#the-junction)). |
 | Logs | `instagraal-endtoend` writes the log of its run in its output directory, `<name>.instagraal_<YYYYMMDDHHMMSS>.log`, and its steps log into it (see [File formats](formats.md#the-log-of-a-run)). The other commands write no log file: they print to the terminal, `instagraal` its records on stderr. |
 | Random numbers | The MCMC visits the bins in a random order: two runs of `instagraal` give close, not identical, layouts. The other steps give the same output for the same input. |
-| `-V, --version` | Prints the version: `instagraal`, `instagraal-endtoend`, `instagraal-refine`, `instagraal-stats` and `instagraal-test`. |
+| `-V, --version` | Prints the version: `instagraal`, `instagraal-endtoend`, `instagraal-refine`, `instagraal-report`, `instagraal-stats` and `instagraal-test`. |
 
 ## Pipeline
 
 ### `instagraal-endtoend` { #instagraal-endtoend }
 
 Run the pipeline: `instagraal-pre`, then the steps of `--mode`, then
-`instagraal-post` and `instagraal-stats`. **Guide:**
+`instagraal-post`, `instagraal-stats` and `instagraal-report`. **Guide:**
 [Running the pipeline](guides/pipeline.md).
 
 ```console
@@ -60,7 +61,8 @@ instagraal-endtoend [OPTIONS] FASTA PAIRS
   `legacy`; a mode with `refine` is refused.
 - **Outputs**: in `--output-dir`, one folder per step (`pre/`, `mcmc/`,
   `polished/`, `refined/`, `post/`), and the final assembly as
-  `final_genome.fa` and `final_info_frags.txt`, whatever the mode (see
+  `final_genome.fa` and `final_info_frags.txt`, whatever the mode, the log
+  of the run and its report, `<name>.report.html` (see
   [Outputs](guides/pipeline.md#outputs)). The run ends with the commands it
   ran.
 
@@ -91,6 +93,29 @@ instagraal-endtoend [OPTIONS] FASTA PAIRS
 | `--dry-run` | off | Print the commands without running them (no GPU needed). |
 | `-b, --bomb/--no-bomb` | | Deprecated: the `legacy` pipeline, with or without bombing (`--no-bomb` is `--mode mcmc,polish`). Not with `--mode`. |
 | `--polish/--no-polish` | | Deprecated: the `legacy` pipeline, with or without polishing (`--no-polish` is `--mode bomb,mcmc`). Not with `--mode`. |
+
+### `instagraal-report` { #instagraal-report }
+
+Write the report of a run of `instagraal-endtoend`, from its output directory:
+the pipeline runs it at its end. **Format:**
+[The report of a run](formats.md#the-report-of-a-run).
+
+```console
+instagraal-report [OPTIONS] OUTPUT_DIR
+```
+
+- **Input**: `OUTPUT_DIR`, the output directory of a run that ended. The
+  report reads it, and nothing else: the run's log, `pre/`, the final
+  assembly, `refined/` and `post/`.
+- **Outputs**: in `OUTPUT_DIR`, named after the sample: `<name>.report.html`,
+  a page that shows the run; `<name>.report.txt`, every number of the page,
+  for scripts; and `<name>.report_mqc.yaml`, the run's row in MultiQC's
+  General Statistics.
+
+| Option | Default | Description |
+|---|---|---|
+| `-p, --prefix` | the name of the run's log | The sample's name, `<name>`: the run's `--cool-name`, or the name of its pairs file without `.pairs` and `.gz`. Without a log, the name of `pre/<name>.cool`. |
+| `--force` | off | Replace the sample's report, if `OUTPUT_DIR` has one. |
 
 ## Steps
 

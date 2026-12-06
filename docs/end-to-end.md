@@ -58,12 +58,13 @@ assemble (long reads, here) and a Hi-C library of the same organism.
     |---|---|
     | `final_genome.fa` | The scaffolds |
     | `final_info_frags.txt` | Their layout: the contigs of each scaffold, in order, with their orientation |
+    | `sample.report.html` | The report of the run: the assembly before and after, the joins, the contact maps and the steps, to open in a browser; MultiQC reads its row, `sample.report_mqc.yaml` |
     | `refined/` | The scaffolds as `instagraal-refine` wrote them, the score of every junction (`junctions.tsv`) and a report |
     | `post/` | The contact maps of the scaffolds: `sample_scaffolds_binned.mcool`, cool files, the lifted pairs and pictures |
     | `pre/`, `mcmc/`, `polished/` | The intermediate steps: the contacts between restriction fragments, the MCMC run, its scaffolds |
 
-4. **Checking.** `instagraal-stats` sets the contigs beside the scaffolds.
-   The contact map of the scaffolds, the score of each junction and the GC
+4. **Checking.** `instagraal-stats` sets the contigs beside the scaffolds,
+   as the report of the run does. The contact map of the scaffolds, the score of each junction and the GC
    skew of bacterial chromosomes tell more: see
    [Checking an assembly](guides/checking.md).
 

@@ -46,7 +46,8 @@ nav = [
       { "Refining" = "api/refine.md" },
       { "Polishing" = "api/polishing.md" },
       { "Post-processing" = "api/post.md" },
-      { "Assembly statistics" = "api/stats.md" }
+      { "Assembly statistics" = "api/stats.md" },
+      { "The report of a run" = "api/report.md" }
     ]}
   ]},
   { "The project" = [

@@ -64,8 +64,10 @@ instagraal-endtoend contigs.fa hicstuff/sample.valid_idx.pairs.gz --enzyme DpnII
 
 It writes, in `out/`, the scaffolds (`final_genome.fa`) and their layout
 (`final_info_frags.txt`); the contact maps of the scaffolds (`post/`,
-among them a multi-resolution `.mcool` file); and the outputs of each step.
-Each step is also a command:
+among them a multi-resolution `.mcool` file); the outputs of each step; the
+log of the run; and its report, a page to open in a browser
+(`<name>.report.html`), whose row MultiQC reads. Each step is also a
+command:
 
 | Command | What it does |
 |---|---|
@@ -76,6 +78,7 @@ Each step is also a command:
 | `instagraal-refine` | Joins whole contigs from the contacts next to their ends, and scores the joins of a layout. |
 | `instagraal-post` | Lifts the pairs over to the scaffolds, and writes their contact maps. |
 | `instagraal-stats` | Prints the statistics of assemblies, side by side. |
+| `instagraal-report` | Writes the report of a run of `instagraal-endtoend`, from its output directory: a page, its numbers and its row in MultiQC. |
 | `instagraal-test` | Checks a GPU installation on a test dataset. |
 
 `<command> --help` lists the options of each. The

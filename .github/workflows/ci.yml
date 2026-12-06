@@ -220,3 +220,22 @@ jobs:
           cli instagraal-endtoend tests/data/yeast.contigs.fa.gz tests/data/yeast.pairs.gz -e DpnII,HinfI --mode cpu -o out
           ls out/final_genome.fa out/yeast.report.txt out/yeast.report_mqc.yaml out/yeast.report.html
           grep -q "^## instagraal: v" out/yeast.instagraal_*.log
+
+      # MultiQC reads the run's report (CONVENTIONS.md § 12): its General
+      # Statistics has the instagraal section's columns and the sample's row.
+      # --strict fails when a module or a template breaks. Once is enough.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
+
+      - name: MultiQC reads the report
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
+        run: |
+          # The version the report's MultiQC file is checked against.
+          uvx multiqc==1.35 out --outdir multiqc --strict --no-ansi
+          stats=multiqc/multiqc_data/multiqc_general_stats.txt
+          cat "$stats"
+          for column in contig_n50_bp scaffold_n50_bp scaffolds; do
+            head -n 1 "$stats" | tr '\t' '\n' | grep -qx "custom_content_instagraal-$column" \
+              || { echo "::error::MultiQC's General Statistics has no $column column"; exit 1; }
+          done
+          cut -f 1 "$stats" | grep -qx yeast || { echo "::error::MultiQC's General Statistics has no row for yeast"; exit 1; }

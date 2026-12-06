@@ -19,6 +19,7 @@ import click
 from click.core import ParameterSource
 
 from .. import log
+from .._report import report_files
 from ..pre import default_cool_name
 from ..version import __version__ as VERSION_NUMBER
 
@@ -338,7 +339,7 @@ def _run_endtoend(
         return bin_dir / name
 
     steps = (["gpu"] if plan.mcmc else []) + ["pre"] + (["mcmc", "polish"] if plan.mcmc else [])
-    steps += (["refine"] if plan.refine else []) + ["post", "stats"]
+    steps += (["refine"] if plan.refine else []) + ["post", "stats", "report"]
 
     def label(step: str, text: str) -> str:
         return f"[{steps.index(step) + 1}/{len(steps)}] {text}"
@@ -510,6 +511,17 @@ def _run_endtoend(
                 "--labels",
                 f"Input assembly,{final_label}",
             ],
+            _record=ran_cmds,
+            dry_run=dry_run,
+            quiet=quiet_steps,
+        )
+
+    # -- instagraal-report ------------------------------------------------------
+    # The report of the run, from its output directory (CONVENTIONS.md § 12),
+    # named after its sample, as the log is; it replaces an earlier run's.
+    with _step(label("report", "Running instagraal-report …")):
+        _run_cmd(
+            [cmd("instagraal-report"), output_dir, "--prefix", cool_name or default_cool_name(pairs), "--force"],
             _record=ran_cmds,
             dry_run=dry_run,
             quiet=quiet_steps,
@@ -767,6 +779,9 @@ def main(
                           its second, long-range pass on or off).
       instagraal-post   — remap pairs to the final assembly, write .mcool.
       instagraal-stats  — compare the input and final assemblies.
+      instagraal-report — the report of the run: <name>.report.html, and
+                          its numbers in <name>.report.txt and
+                          <name>.report_mqc.yaml (MultiQC).
 
     \b
     Modes
@@ -783,7 +798,9 @@ def main(
 
     All intermediate and final results are written under OUTPUT_DIR; the final
     assembly is also copied to OUTPUT_DIR/final_genome.fa (and its layout to
-    final_info_frags.txt), whatever the mode.
+    final_info_frags.txt), whatever the mode. The log of the run is
+    OUTPUT_DIR/<name>.instagraal_<YYYYMMDDHHMMSS>.log; <name> is --cool-name,
+    or the pairs file's name without .pairs and .gz.
     """
     ctx = click.get_current_context()
     mode_given = ctx.get_parameter_source("mode") is not ParameterSource.DEFAULT
@@ -824,9 +841,10 @@ def main(
     # The run's log file, beside its outputs (CONVENTIONS.md § 11): its header,
     # then what the run and its steps print. A dry run writes none.
     log_handler = None
+    sample = cool_name or default_cool_name(pairs)  # names the log, and the report
     if not dry_run:
         started = datetime.datetime.now()
-        log_path = output_dir / log.log_file_name(cool_name or default_cool_name(pairs), started)
+        log_path = output_dir / log.log_file_name(sample, started)
         params = {param.name: ctx.params[param.name] for param in ctx.command.params if param.name in ctx.params}
         params.update(mode=plan.mode, cycles=cycles)  # as they run: --mode resolved, --cycles' default chosen
         command = shlex.join([pathlib.Path(sys.argv[0]).name, *sys.argv[1:]])
@@ -889,10 +907,11 @@ def main(
         _echo("```")
         # The log's last line: what the run wrote, and how long it took.
         logger.info(
-            "instagraal-endtoend wrote %s, %s and the contact maps in %s after %s",
+            "instagraal-endtoend wrote %s, %s, the contact maps in %s and the report %s after %s",
             output_dir / FINAL_GENOME_NAME,
             output_dir / FINAL_INFO_FRAGS_NAME,
             output_dir / "post",
+            output_dir / report_files(sample)[1],
             log.elapsed(time.monotonic() - _start),
         )
     except Exception as exc:

@@ -286,8 +286,9 @@ def test_cpu_mode_needs_no_gpu_check(tmp_path):
     result = _invoke([*_base_args(), "--output-dir", tmp_path, "--mode", "cpu", "--dry-run"])
     assert result.exit_code == 0, result.output
     assert "Checking GPU" not in result.output
-    assert "[1/4] Running instagraal-pre" in result.output
-    assert "[2/4] Running instagraal-refine" in result.output
+    assert "[1/5] Running instagraal-pre" in result.output
+    assert "[2/5] Running instagraal-refine" in result.output
+    assert "[5/5] Running instagraal-report" in result.output
 
 
 @needs_data
@@ -313,6 +314,7 @@ def _mock_run_endtoend(*args, **kwargs) -> list[str]:
         "instagraal-refine ...",
         "instagraal-post ...",
         "instagraal-stats ...",
+        "instagraal-report ...",
     ]
 
 
@@ -459,6 +461,7 @@ def test_dry_run_default_mode(tmp_path):
         "instagraal-refine",
         "instagraal-post",
         "instagraal-stats",
+        "instagraal-report",
     ]
     assert "--bomb" not in _command(commands, "instagraal")
     polish_cmd = _command(commands, "instagraal-polish")
@@ -470,7 +473,7 @@ def test_dry_run_default_mode(tmp_path):
 
 def test_dry_run_cpu_mode(tmp_path):
     commands = _dry_run_commands(tmp_path, plan=CPU_PLAN)
-    assert _names(commands) == ["instagraal-pre", "instagraal-refine", "instagraal-post", "instagraal-stats"]
+    assert _names(commands) == ["instagraal-pre", "instagraal-refine", "instagraal-post", "instagraal-stats", "instagraal-report"]
     refine_cmd = _command(commands, "instagraal-refine")
     assert "--info-frags" not in refine_cmd
     assert refine_cmd[refine_cmd.index("--extend") + 1] == "on"
@@ -480,7 +483,14 @@ def test_dry_run_cpu_mode(tmp_path):
 
 def test_dry_run_legacy_mode(tmp_path):
     commands = _dry_run_commands(tmp_path, plan=LEGACY_PLAN)
-    assert _names(commands) == ["instagraal-pre", "instagraal", "instagraal-polish", "instagraal-post", "instagraal-stats"]
+    assert _names(commands) == [
+        "instagraal-pre",
+        "instagraal",
+        "instagraal-polish",
+        "instagraal-post",
+        "instagraal-stats",
+        "instagraal-report",
+    ]
     assert "--bomb" in _command(commands, "instagraal")
     assert "--mode" not in _command(commands, "instagraal-polish")
     assert _command(commands, "instagraal-post")[2].endswith("polished/new_info_frags.txt")
@@ -539,6 +549,13 @@ def test_dry_run_mcmc_polish_refine_refines_the_polished_layout(tmp_path):
     assert "--mode" not in _command(commands, "instagraal-polish")
     refine_cmd = _command(commands, "instagraal-refine")
     assert refine_cmd[refine_cmd.index("--info-frags") + 1].endswith("polished/new_info_frags.txt")
+
+
+@pytest.mark.parametrize("cool_name,sample", [(None, "yeast"), ("strain_1", "strain_1")])
+def test_dry_run_reports_the_run_under_its_sample(tmp_path, cool_name, sample):
+    """The report is named after the sample, as the log is, and replaces an earlier run's."""
+    commands = _dry_run_commands(tmp_path, plan=CPU_PLAN, cool_name=cool_name)
+    assert _command(commands, "instagraal-report")[1:] == [str(tmp_path), "--prefix", sample, "--force"]
 
 
 def test_dry_run_copies_no_final_assembly(tmp_path):

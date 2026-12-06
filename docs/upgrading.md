@@ -35,6 +35,11 @@
   `<name>.instagraal_<YYYYMMDDHHMMSS>.log` (see
   [File formats](formats.md#the-log-of-a-run)). In Python, configure logging
   (`logging.basicConfig(level=logging.INFO)`) to see the MCMC's records.
+- **Reports**: `instagraal-endtoend` ends with `instagraal-report`, which
+  writes the report of the run in its output directory,
+  `<name>.report.html`, `<name>.report.txt` and `<name>.report_mqc.yaml` (see
+  [File formats](formats.md#the-report-of-a-run)), and replaces those of an
+  earlier run of the sample there. MultiQC finds the last.
 - **Docker**: the images of releases are tagged `<version>-cuda<cuda>` and
   `latest-cuda<cuda>`, and `<version>` and `latest` are the CUDA 11.8.0 image
   (see [GPUs, CUDA and Docker](guides/gpu.md#docker)). They hold instaGRAAL

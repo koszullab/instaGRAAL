@@ -36,6 +36,15 @@ change in your commands.
   its layout to `final_info_frags.txt`, whatever the mode. Above 5,000
   contigs, a run without `--mode` falls back to `legacy`.
   ([#53](https://github.com/koszullab/instaGRAAL/pull/53))
+- **`instagraal-report`** writes the report of a run of `instagraal-endtoend`
+  from its output directory, and the pipeline runs it at its end:
+  `<name>.report.html`, a page that shows the assembly before and after, its
+  scaffolds, refine's joins, the contact maps and the steps of the run;
+  `<name>.report.txt`, every number of the page, for scripts; and
+  `<name>.report_mqc.yaml`, the run's row in MultiQC's General Statistics: the
+  N50 before and after, and the scaffolds. The files are chromokit's report
+  format, as metaTOR's and hicstuff's. instaGRAAL now depends on jinja2 and
+  pyyaml. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 - The documentation, at <https://koszullab.github.io/instaGRAAL/>, built with
   Zensical from `docs/`, in place of the Sphinx site on Read the Docs, with a
   showcase on 27 genomes binned from a mock-community metagenome.

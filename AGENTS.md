@@ -30,6 +30,7 @@ src/instagraal/                 the package
 src/instagraal/cli/             the console scripts: instagraal is main.py, instagraal-<name> <name>.py
 src/instagraal/kernels/         the CUDA kernels of the MCMC scaffolder
 src/instagraal/_report/         chromokit's report kit: never edited (chromokit sync replaces it)
+src/instagraal/templates/       the page of the report of a run (report.py, instagraal-report), on the kit
 tests/                          pytest; tests/data/ holds the test data
 tests/test_instagraal_gpu.py    the GPU tests, which test-gpu.yml runs on rented GPUs
 docs/                           the site's pages; docs/cli.md is the command line's reference
