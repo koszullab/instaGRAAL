@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "instagraal"
-version = "0.2.0"
+version = "0.3.0rc1"
 description = "Large genome reassembly based on Hi-C data"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -196,7 +196,7 @@ omit = [
 ]
 
 [tool.bumpversion]
-current_version = "0.2.0"
+current_version = "0.3.0rc1"
 # X.Y.Z, or X.Y.ZrcN for a release candidate (PEP 440). `bump minor` (or patch,
 # or major) makes the next release; `bump --new-version X.Y.Zrc1` a candidate
 # for it, `bump pre_n` the next candidate, `bump pre_l` the release itself.
