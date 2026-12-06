@@ -161,3 +161,23 @@ Every push to `master` builds the images of the development version from its
 wheel, `master-cuda<cuda>` and `sha-<commit>-cuda<cuda>`
 ([docker.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/docker.yml)),
 and deploys the site: the release commit, with the new version.
+
+### A release candidate
+
+A release can have candidates first, to try what it changes from PyPI or as
+an image before everyone gets it:
+
+```bash
+uv run bump-my-version bump --new-version X.Y.Zrc1   # the first candidate for X.Y.Z
+git push --follow-tags
+```
+
+`uv run bump-my-version bump pre_n` makes the next candidate (X.Y.Zrc2), and
+`uv run bump-my-version bump pre_l` the release (X.Y.Z), each pushed the same
+way. A candidate sets the version everywhere a release does, but leaves
+`## Unreleased` to the release, which is the section `release.yml` checks for
+it. PyPI has it, and pip and uv install it only when asked
+(`pip install --pre instagraal`, or `instagraal==X.Y.Zrc1`). Its images are
+`X.Y.Zrc1-cuda<cuda>`, and the CUDA 11.8.0 one is also `X.Y.Zrc1`; none is
+`latest`. It makes no GitHub release: Zenodo archives every published one,
+pre-releases too, for good.
