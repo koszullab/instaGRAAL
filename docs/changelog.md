@@ -108,6 +108,9 @@ change in your commands.
   dependency groups, which PyPI does not publish: `uv sync`, in a clone,
   installs them. `pip install "instagraal[dev]"` warns that the extra does not
   exist, and installs instaGRAAL alone. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
+- **pyfaidx is no longer a dependency**: nothing in instaGRAAL imports it.
+  Code that imports pyfaidx next to instaGRAAL installs it itself.
+  ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 
 ### Fixed
 - Polishing puts back every base the scaffolder left out exactly once. Lost

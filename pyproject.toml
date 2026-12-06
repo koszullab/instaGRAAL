@@ -51,12 +51,11 @@ dependencies = [
     "cooler>=0.8.0",
     "pandas>=1.3.3",
     # The report of a run (instagraal-report): jinja2 for its page, pyyaml for
-    # its MultiQC file, at metaTOR's floors (CONVENTIONS.md § 12).
+    # its MultiQC file, at metaTOR's floors (CONVENTIONS.md § 12). The bounds
+    # job installs pyyaml 6.0.2, the oldest zensical (the docs group) allows;
+    # 6.0 passes by hand.
     "jinja2>=3.1",
     "pyyaml>=6.0",
-    # Nothing in instaGRAAL imports pyfaidx (cooler uses it, as an extra of its
-    # own), so the bounds job cannot find a floor for it.
-    "pyfaidx",
 ]
 
 [project.optional-dependencies]
