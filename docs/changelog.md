@@ -48,6 +48,7 @@ change in your commands.
 - The documentation, at <https://koszullab.github.io/instaGRAAL/>, built with
   Zensical from `docs/`, in place of the Sphinx site on Read the Docs, with a
   showcase on 27 genomes binned from a mock-community metagenome.
+  ([#54](https://github.com/koszullab/instaGRAAL/pull/54))
 - Releases follow `bump-my-version`, which keeps the version of the package,
   of the documentation and of `CITATION.cff` in step, and dates this
   changelog. ([#54](https://github.com/koszullab/instaGRAAL/pull/54), [#56](https://github.com/koszullab/instaGRAAL/pull/56))
@@ -89,7 +90,8 @@ change in your commands.
 - **Every dependency has a floor**, the oldest version the tests pass with on
   Python 3.10: numpy 1.21.2, scipy 1.7.2, matplotlib 3.5.0, h5py 3.6.0,
   pandas 1.3.3, click 8.0 and cooler 0.8.0 (biopython kept 1.78), and pycuda
-  2026.1 for the `gpu` extra. pip upgrades older versions. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
+  2026.1 for the `gpu` extra; jinja2 3.1 and pyyaml 6.0, which the report
+  needs, are new. pip upgrades older versions. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
 
 ### Deprecated
 - `instagraal-endtoend --bomb/--no-bomb`: use `--mode`. It sets the `legacy`
@@ -98,10 +100,10 @@ change in your commands.
 
 ### Removed
 - The Sphinx documentation (`doc/`), and `example/example.gif`, the movie of
-  the OpenGL viewer that 0.2.0 removed.
+  the OpenGL viewer that 0.2.0 removed. ([#54](https://github.com/koszullab/instaGRAAL/pull/54))
 - `scripts/instagraal-setup`, the installer of 0.1, which no longer worked
   (it read a `requirements.txt` that is gone): `pip install "instagraal[gpu]"`
-  installs pycuda.
+  installs pycuda. ([#54](https://github.com/koszullab/instaGRAAL/pull/54))
 - **The `test` and `dev` extras.** The tools to develop instaGRAAL are uv
   dependency groups, which PyPI does not publish: `uv sync`, in a clone,
   installs them. `pip install "instagraal[dev]"` warns that the extra does not
@@ -129,7 +131,7 @@ change in your commands.
 - The help of `--resolutions` (`instagraal-post`, `instagraal-endtoend`):
   one value makes one resolution, not a series. The help of
   `instagraal-post` and `instagraal-test`, and the docstrings of the Python
-  API, describe the outputs and inputs as they are.
+  API, describe the outputs and inputs as they are. ([#54](https://github.com/koszullab/instaGRAAL/pull/54))
 
 ## [0.2.0] - 2026-04-27
 
