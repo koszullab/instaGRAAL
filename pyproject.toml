@@ -1,5 +1,6 @@
 [build-system]
-requires = ["hatchling"]
+# 1.27 is the first hatchling that writes PEP 639 license metadata.
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,81 +8,88 @@ name = "instagraal"
 version = "0.2.0"
 description = "Large genome reassembly based on Hi-C data"
 readme = "README.md"
+requires-python = ">=3.10"
 license = "GPL-3.0-only"
-requires-python = ">=3.10,<3.13"
+license-files = ["LICENSE"]
 authors = [
     { name = "Lyam Baudry", email = "lyam.baudry@pasteur.fr" },
     { name = "Hervé Marie-Nelly" },
 ]
+maintainers = [
+    { name = "Jacques Serizay" },
+]
+keywords = ["hi-c", "genome-assembly", "scaffolding"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
-    "Programming Language :: Python",
-    "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
-    "Topic :: Scientific/Engineering",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
-    "Topic :: Scientific/Engineering :: Visualization",
-    "Operating System :: POSIX",
-    "Operating System :: Unix",
+    "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
 ]
+# Every runtime dependency has a floor, and every floor a reason, the oldest
+# version the bounds job passes with (CONVENTIONS.md § 3). For numpy, scipy,
+# matplotlib, h5py and pandas, the first release with wheels for Python 3.10:
+# the oldest that installs there without a build.
 dependencies = [
-    "numpy",
-    "scipy",
-    "matplotlib",
-    "h5py",
+    "numpy>=1.21.2",
+    "scipy>=1.7.2",
+    "matplotlib>=3.5.0",
+    "h5py>=3.6.0",
+    # 1.78 has no wheel for Python 3.10: the bounds job builds it, and passes.
     "biopython>=1.78",
-    "click",
-    "cooler",
-    "pandas",
-    "pyfaidx",
+    # 8.0 for click.Path(path_type=...). The bounds job installs 8.1.8, the
+    # oldest bump-my-version (the dev group) allows; 8.0.0 passes by hand.
+    "click>=8.0",
+    # 0.7.x fails there: the newest dask it pulls in needs pandas 2.
+    "cooler>=0.8.0",
+    "pandas>=1.3.3",
+    # The report of a run (instagraal-report): jinja2 for its page, pyyaml for
+    # its MultiQC file, at metaTOR's floors (CONVENTIONS.md § 12). The bounds
+    # job installs pyyaml 6.0.2, the oldest zensical (the docs group) allows;
+    # 6.0 passes by hand.
+    "jinja2>=3.1",
+    "pyyaml>=6.0",
 ]
+
 [project.optional-dependencies]
-# the MCMC scaffolder (instagraal, and instagraal-endtoend modes with mcmc) runs on a CUDA GPU;
-# building pycuda needs the CUDA toolkit
+# Optional runtime features only, never tools (CONVENTIONS.md § 2).
+# gpu: the MCMC scaffolder (instagraal, and instagraal-endtoend's modes with
+# mcmc) runs on a CUDA GPU; building pycuda needs the CUDA toolkit.
 gpu = [
-    "pycuda",
-]
-test = [
-    "coverage[toml]",
-    "isort",
-    "python-dotenv",
-    "pytest",
-    "pytest-cov",
-    "pytest-order",
-    "ruff",
-]
-dev = [
-    "instagraal[test]",
-    "bump-my-version>=0.28",
-    "pre-commit",
-    "pylint",
-    "mypy",
-    "black",
-    "ruff",
-    "twine",
-    "ipython"
+    # 2026.1: the version the GPU tests (test-gpu.yml) pass with. The bounds
+    # job cannot test it: it builds only where CUDA is.
+    "pycuda>=2026.1",
 ]
 
 [dependency-groups]
-# The documentation site (docs/ and zensical.toml): `uv run --only-group docs
-# zensical serve`. A group rather than an extra, so that it installs without
-# instaGRAAL and pycuda: the Python API pages read the sources in src/.
+# Never published (CONVENTIONS.md § 2): `uv sync` installs dev, and
+# `uv run --only-group docs …` the docs alone.
+dev = [
+    "bump-my-version>=1.2",
+    "diff-cover>=9",
+    "pre-commit>=4",
+    "pytest>=8",
+    "pytest-cov>=6",
+    "ruff>=0.17.4",
+    "ty>=0.0.38",
+]
 docs = [
     "zensical>=0.0.43",
     "mkdocstrings[python]>=0.25",
 ]
 
 [project.urls]
-Homepage = "https://github.com/koszullab/instagraal"
-Documentation = "https://koszullab.github.io/instagraal/"
-Repository = "https://github.com/koszullab/instagraal"
-Changelog = "https://koszullab.github.io/instagraal/changelog/"
+Homepage = "https://github.com/koszullab/instaGRAAL"
+Documentation = "https://koszullab.github.io/instaGRAAL/"
+Repository = "https://github.com/koszullab/instaGRAAL"
+Changelog = "https://koszullab.github.io/instaGRAAL/changelog/"
+Issues = "https://github.com/koszullab/instaGRAAL/issues"
 
 [project.scripts]
 instagraal = "instagraal.cli.main:main"
@@ -90,79 +98,89 @@ instagraal-polish = "instagraal.cli.polish:main"
 instagraal-post = "instagraal.cli.post:main"
 instagraal-pre = "instagraal.cli.pre:main"
 instagraal-refine = "instagraal.cli.refine:main"
+instagraal-report = "instagraal.cli.report:main"
 instagraal-stats = "instagraal.cli.stats:main"
 instagraal-test = "instagraal.cli.test:main"
 
+# pycuda publishes only an sdist, whose build needs CUDA: uv reads its
+# dependencies here instead of building it, so that `uv lock` resolves the gpu
+# extra anywhere (CPU CI, the bounds job, Dependabot). They are those of every
+# release since 2024.1.2: check them when a pycuda release changes them.
+[[tool.uv.dependency-metadata]]
+name = "pycuda"
+requires-python = "~=3.8"
+requires-dist = ["pytools>=2011.2", "platformdirs>=2.2.0", "mako"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/instagraal"]
-# tests/data/ is intentionally omitted – test data is not shipped in the wheel.
 
 [tool.hatch.build.targets.sdist]
-include = [
-    "src/instagraal/",
-    "scripts/",
-    "tests/data/",
-    "README.md",
-    "LICENSE",
+# The sources, the tests and their data, README, LICENSE, CITATION.cff and the
+# changelog: what packagers build and test from. Repository tooling and media
+# stay out.
+exclude = [
+    "/.github",
+    "/uv.lock",
+    "/.pre-commit-config.yaml",
+    "/Makefile",
+    "/AGENTS.md",
+    "/benchmarks",
+    "/docs/images",
 ]
-
-[tool.black]
-line-length = 130
 
 [tool.ruff]
 line-length = 130
-src = ["src"]
-exclude = [
-    "bench/*",
-    ".venv",
-    "__main__.py",
+target-version = "py310"
+# chromokit's report kit, linted and formatted in chromokit.
+extend-exclude = ["src/instagraal/_report"]
+
+[tool.ruff.lint]
+# An explicit list, so that upgrading ruff never changes the rules.
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    "E501",  # the formatter wraps code; long strings and docstrings are allowed
 ]
-lint.ignore = ["E402", "I001", "B008", "B006"]
-lint.extend-select = [
-    "B",  # bugbear
-    "E",  # style errors
-    "F",  # pyflakes
-    "I",  # isort
-    "RUF", # ruff-specific rules
-    # "UP", # pyupgrade
-    "W",  # style  warnings
+
+[tool.ruff.lint.per-file-ignores]
+# The scaffolder of instaGRAAL 0.1, which only the GPU tests run, and the
+# polishing code around it: ruff calls none of these rewrites safe, so they
+# wait for a change of their own, tested where the code runs.
+"src/instagraal/{_scaffold_correct,cuda_lib_gl_single,gpustruct,instagraal,leastsqbound,pyramid_sparse,simu_single,vector}.py" = [
+    "UP031",  # printf-style formatting
+    "SIM108",  # an if-else block rather than a conditional expression
+    "SIM109",  # comparisons joined by `or` rather than `in`
+    "SIM113",  # a counter beside the loop rather than enumerate()
+    "SIM115",  # open() without a context manager
+    "SIM201",  # `not a == b`
 ]
-lint.isort.known-first-party = ["instagraal"]
+# matplotlib is imported after the module's constants.
+"src/instagraal/init_nuisance.py" = ["E402"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ty.src]
+# chromokit's report kit, type-checked in chromokit.
+exclude = ["src/instagraal/_report"]
 
 [tool.pytest.ini_options]
-markers = ["order: mark test to run in a specific order"]
-minversion = "7"
-log_cli_level = "INFO"
+minversion = "8"
+testpaths = ["tests"]
 xfail_strict = true
 addopts = [
     "-ra",
     "--strict-config",
     "--strict-markers",
     "--cov=instagraal",
-    "--cov-config=pyproject.toml",
     "--cov-report=term-missing",
-    "--cov-report=html",
     "--cov-report=xml",
 ]
-filterwarnings = ["ignore::PendingDeprecationWarning"]
-testpaths = ["tests"]
 
-[tool.mypy]
-python_version = "3.10"
-warn_unused_configs = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-check_untyped_defs = true
-warn_return_any = true
-warn_unreachable = true
-# Third-party scientific/CUDA libraries have no stubs; ignore missing imports
-# rather than failing on every numpy/scipy/pycuda reference.
-ignore_missing_imports = true
+[tool.coverage.run]
+# chromokit's report kit is tested in chromokit.
+omit = ["*/instagraal/_report/*"]
 
 [tool.bumpversion]
-# `version` in [project] is the single source of the version (instagraal.__version__
-# reads it from the installed package); current_version is bump-my-version's copy of it.
-# See "Releasing" in docs/contributing.md.
 current_version = "0.2.0"
 commit = true
 tag = true
@@ -170,11 +188,17 @@ tag_name = "v{new_version}"
 message = "chore(release): v{new_version}"
 allow_dirty = false
 
+# The package's own entries: the name anchors the search, keeping it off
+# current_version above and off the other packages of uv.lock.
 [[tool.bumpversion.files]]
 filename = "pyproject.toml"
-search = '^version = "{current_version}"'
-replace = 'version = "{new_version}"'
-regex = true
+search = "name = \"instagraal\"\nversion = \"{current_version}\""
+replace = "name = \"instagraal\"\nversion = \"{new_version}\""
+
+[[tool.bumpversion.files]]
+filename = "uv.lock"
+search = "name = \"instagraal\"\nversion = \"{current_version}\""
+replace = "name = \"instagraal\"\nversion = \"{new_version}\""
 
 [[tool.bumpversion.files]]
 # The version the documentation's header and footer show.
@@ -183,12 +207,18 @@ search = 'release = "{current_version}"'
 replace = 'release = "{new_version}"'
 
 [[tool.bumpversion.files]]
-filename = "Dockerfile"
-search = "Version={current_version}"
-replace = "Version={new_version}"
-
-[[tool.bumpversion.files]]
-# Promote the "Unreleased" entries to a dated section and open a fresh one.
+# The Unreleased entries become this version's section, under a fresh Unreleased.
 filename = "docs/changelog.md"
 search = "## Unreleased"
 replace = "## Unreleased\n\n## [{new_version}] - {now:%Y-%m-%d}"
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+search = 'version: "{current_version}"'
+replace = 'version: "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+regex = true
+search = 'date-released: "\d{{4}}-\d{{2}}-\d{{2}}"'
+replace = 'date-released: "{now:%Y-%m-%d}"'

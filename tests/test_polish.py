@@ -20,8 +20,8 @@ from instagraal.parse_info_frags import (
     integrate_lost_dna,
     parse_info_frags,
     rearrange_intra_scaffolds,
-    reorient_consecutive_blocks,
     remove_spurious_insertions,
+    reorient_consecutive_blocks,
     write_fasta,
     write_info_frags,
 )

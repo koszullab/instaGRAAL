@@ -12,10 +12,10 @@ fixed above, proceed at your own risk.
 - Jonathan J. Helmus (jjhelmus@gmail.com)
 """
 
-from scipy.optimize import leastsq
 import numpy as np
 from numpy.linalg import LinAlgError
 from scipy.linalg import cholesky as _cholesky
+from scipy.optimize import leastsq
 
 
 def internal2external_grad(xi, bounds):

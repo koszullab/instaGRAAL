@@ -1,0 +1,272 @@
+# instaGRAAL report of yeast
+# format 1: [section] then a key and its value per line; [table: name] then a header and a row
+# per line, on spaces; NA: missing. See https://koszullab.github.io/instaGRAAL/formats/#the-report-of-a-run
+
+[report]
+format_version      1
+sample              yeast
+output_dir          out
+log                 yeast.instagraal_20261205235334.log
+instagraal_version  0.2.0
+written             2026-12-05T23:54:20
+
+[run]
+version              0.2.0
+started              2026-12-05T23:53:34
+fasta                yeast.contigs.fa.gz
+pairs                yeast.pairs.gz
+enzyme               DpnII,HinfI
+output_dir           out
+mode                 refine,extend
+device               0
+level                4
+cycles               10
+resolutions          10000
+coverage_std         1.0
+neighborhood         5
+bomb                 NA
+polish               NA
+circular             false
+save_matrix          true
+balance              false
+balance_args         NA
+min_scaffold_size    0
+min_scaffold_length  0
+junction             NNNNNN
+criterion            NA
+cool_name            NA
+simple               false
+save_pickle          false
+quiet                true
+debug                false
+dry_run              false
+
+[commands]
+endtoend  instagraal-endtoend yeast.contigs.fa.gz yeast.pairs.gz --enzyme DpnII,HinfI --mode cpu --resolutions 10000 --no-balance --output-dir out --quiet
+pre       instagraal-pre yeast.contigs.fa.gz yeast.pairs.gz --enzyme DpnII,HinfI --output-dir out/pre
+refine    instagraal-refine --cool out/pre/yeast.cool --fasta yeast.contigs.fa.gz --output-dir out/refined --junction NNNNNN --extend on
+post      instagraal-post yeast.pairs.gz out/refined/refined_info_frags.txt --resolutions 10000 --output-dir out/post --junction 6 --no-balance
+stats     instagraal-stats yeast.contigs.fa.gz out/refined/refined_genome.fa --labels 'Input assembly,Refined assembly'
+
+[contigs]
+contigs           146
+contigs_bp        12157105
+contig_n50_bp     154018
+contig_l50        27
+contig_n90_bp     48178
+contig_l90        84
+contig_max_bp     395707
+contig_min_bp     1470
+contig_mean_bp    83267.8
+contig_median_bp  56311.5
+gc_pct            38.15
+
+[scaffolds]
+scaffolds           16
+scaffolds_bp        12157885
+scaffold_n50_bp     924509
+scaffold_l50        6
+scaffold_n90_bp     666858
+scaffold_l90        12
+scaffold_max_bp     1532011
+scaffold_min_bp     4248
+scaffold_mean_bp    759867.8
+scaffold_median_bp  798809.5
+gc_pct              38.15
+joins               130
+scaffolded_contigs  145
+
+[refine]
+layout_joins          NA
+layout_kept           NA
+layout_contradicted   NA
+layout_unsupported    NA
+layout_unresolved     NA
+layout_kept_fraction  NA
+joins                 103
+second_pass           true
+second_pass_joins     3
+short_contigs         25
+short_contigs_placed  24
+circular_scaffolds    0
+recentered_scaffolds  0
+
+[contacts]
+contacts                 1335066
+intra_contig_fraction    0.7465
+intra_scaffold_fraction  0.8235
+
+[table: joins]
+layout   scaffold             end_a         end_b         score     obs_exp  contacts  status
+refined  refined_scaffold_1   contig_108:R  contig_104:L  1133.44   0.986    342       joined
+refined  refined_scaffold_1   contig_104:R  contig_007:L  1605.02   1.219    448       joined
+refined  refined_scaffold_1   contig_007:R  contig_054:L  2084.22   1.413    565       joined
+refined  refined_scaffold_1   contig_054:R  contig_133:L  1898.03   1.232    477       joined
+refined  refined_scaffold_1   contig_133:R  contig_056:L  971.59    0.827    274       joined
+refined  refined_scaffold_1   contig_056:R  contig_114:L  176.9     0.419    157       joined
+refined  refined_scaffold_1   contig_114:R  contig_129:L  1781.44   1.478    520       joined
+refined  refined_scaffold_1   contig_129:R  contig_049:L  1283.29   1.088    307       joined
+refined  refined_scaffold_1   contig_049:R  contig_102:L  1073.77   1.415    266       joined
+refined  refined_scaffold_1   contig_102:R  contig_082:L  2066.01   1.404    587       joined
+refined  refined_scaffold_1   contig_082:R  contig_067:L  1176.99   1.152    349       joined
+refined  refined_scaffold_1   contig_056:R  contig_090:L  664.66    1.209    142       placed
+refined  refined_scaffold_1   contig_090:R  contig_024:L  0         0        0         placed
+refined  refined_scaffold_1   contig_024:R  contig_114:L  1094.95   1.302    224       placed
+refined  refined_scaffold_2   contig_080:R  contig_036:L  161.94    0.744    57        joined
+refined  refined_scaffold_2   contig_036:R  contig_081:L  588.6     0.862    150       joined
+refined  refined_scaffold_2   contig_081:R  contig_105:L  1154.47   0.981    238       joined
+refined  refined_scaffold_2   contig_105:R  contig_111:L  1375.31   1.356    334       joined
+refined  refined_scaffold_2   contig_111:R  contig_074:L  1215.9    1.711    314       joined
+refined  refined_scaffold_2   contig_074:R  contig_116:L  1263.32   1.142    384       joined
+refined  refined_scaffold_2   contig_116:R  contig_099:L  603.03    0.786    165       joined
+refined  refined_scaffold_2   contig_099:R  contig_071:L  319.56    0.908    106       joined
+refined  refined_scaffold_2   contig_071:R  contig_040:L  561       0.881    151       joined
+refined  refined_scaffold_2   contig_040:R  contig_046:L  284.98    0.877    71        joined
+refined  refined_scaffold_2   contig_046:R  contig_124:L  1051.72   1.376    263       joined
+refined  refined_scaffold_2   contig_124:R  contig_017:L  1330.3    1.217    371       joined
+refined  refined_scaffold_3   contig_127:R  contig_012:L  342.68    0.537    194       joined
+refined  refined_scaffold_3   contig_012:R  contig_076:L  1332.25   1.083    392       joined
+refined  refined_scaffold_3   contig_076:R  contig_064:L  914.2     0.267    94        extended
+refined  refined_scaffold_3   contig_064:R  contig_034:L  1430.5    1.84     335       joined
+refined  refined_scaffold_3   contig_034:R  contig_011:L  893.22    1.114    230       joined
+refined  refined_scaffold_3   contig_011:R  contig_021:L  809.26    1.263    203       joined
+refined  refined_scaffold_3   contig_021:R  contig_072:L  875.74    1.225    207       joined
+refined  refined_scaffold_3   contig_127:R  contig_010:L  755.25    1.228    163       placed
+refined  refined_scaffold_3   contig_010:R  contig_012:L  768.35    1.357    147       placed
+refined  refined_scaffold_3   contig_076:R  contig_015:L  645.45    1.027    139       placed
+refined  refined_scaffold_3   contig_015:R  contig_003:L  198.25    1.581    33        placed
+refined  refined_scaffold_3   contig_003:R  contig_023:R  0         0        0         placed
+refined  refined_scaffold_3   contig_023:L  contig_064:L  218.78    0.472    62        placed
+refined  refined_scaffold_4   contig_122:R  contig_123:L  465.2     1.08     131       joined
+refined  refined_scaffold_4   contig_123:R  contig_048:L  779.03    1.22     178       joined
+refined  refined_scaffold_4   contig_048:R  contig_107:L  357.67    0.502    214       joined
+refined  refined_scaffold_4   contig_107:R  contig_084:L  161.45    1.635    65        joined
+refined  refined_scaffold_4   contig_084:R  contig_137:L  2171.68   1.8      488       joined
+refined  refined_scaffold_4   contig_137:R  contig_134:L  244.21    0.799    51        joined
+refined  refined_scaffold_4   contig_134:R  contig_144:L  608.83    1.306    118       joined
+refined  refined_scaffold_4   contig_144:R  contig_004:L  40.47     0.368    33        joined
+refined  refined_scaffold_4   contig_004:R  contig_025:L  1123.59   1.378    345       joined
+refined  refined_scaffold_4   contig_025:R  contig_014:L  1368.39   1.69     321       joined
+refined  refined_scaffold_4   contig_048:R  contig_086:L  273.48    1.159    60        placed
+refined  refined_scaffold_4   contig_086:R  contig_139:L  288.69    1.02     51        placed
+refined  refined_scaffold_4   contig_139:R  contig_107:L  771.39    1.127    164       placed
+refined  refined_scaffold_4   contig_144:R  contig_033:L  213.06    0.916    42        placed
+refined  refined_scaffold_4   contig_033:R  contig_004:L  300.36    1.338    59        placed
+refined  refined_scaffold_5   contig_058:R  contig_006:L  1210.22   1.461    294       joined
+refined  refined_scaffold_5   contig_006:R  contig_016:L  1243.98   0.96     381       joined
+refined  refined_scaffold_5   contig_016:R  contig_051:L  756.53    0.639    316       joined
+refined  refined_scaffold_5   contig_051:R  contig_118:L  521.56    0.445    244       joined
+refined  refined_scaffold_5   contig_118:R  contig_041:L  770.59    0.9      251       joined
+refined  refined_scaffold_5   contig_041:R  contig_031:L  1048.97   1.19     292       joined
+refined  refined_scaffold_5   contig_031:R  contig_057:L  696.05    1.284    177       joined
+refined  refined_scaffold_5   contig_016:R  contig_065:L  729.17    0.734    158       placed
+refined  refined_scaffold_5   contig_065:R  contig_051:L  258.07    1.056    51        placed
+refined  refined_scaffold_5   contig_051:R  contig_131:L  659.7     0.843    141       placed
+refined  refined_scaffold_5   contig_131:R  contig_118:L  564.79    0.826    115       placed
+refined  refined_scaffold_6   contig_109:R  contig_142:L  1109.08   1.077    275       joined
+refined  refined_scaffold_6   contig_142:R  contig_050:L  1092.84   1.109    277       joined
+refined  refined_scaffold_6   contig_050:R  contig_125:L  1129.94   1.239    244       joined
+refined  refined_scaffold_6   contig_125:R  contig_145:L  84.89     0.329    69        joined
+refined  refined_scaffold_6   contig_145:R  contig_088:L  932.28    0.904    297       joined
+refined  refined_scaffold_6   contig_088:R  contig_079:L  1312.15   0.928    324       joined
+refined  refined_scaffold_6   contig_079:R  contig_089:L  1903.62   1.284    526       joined
+refined  refined_scaffold_6   contig_089:R  contig_121:L  1202.99   1.148    301       joined
+refined  refined_scaffold_6   contig_121:R  contig_140:L  350.94    0.741    94        joined
+refined  refined_scaffold_6   contig_140:R  contig_120:L  1061.31   1.191    278       joined
+refined  refined_scaffold_6   contig_120:R  contig_042:L  1247.71   1.152    304       joined
+refined  refined_scaffold_6   contig_125:R  contig_136:L  565.95    1.073    109       placed
+refined  refined_scaffold_6   contig_136:R  contig_035:L  413.68    1.027    73        placed
+refined  refined_scaffold_6   contig_035:R  contig_145:L  573       1.313    112       placed
+refined  refined_scaffold_7   contig_110:L  contig_066:R  933.99    1.043    217       joined
+refined  refined_scaffold_7   contig_066:L  contig_087:R  962.37    1.252    200       joined
+refined  refined_scaffold_7   contig_087:L  contig_053:R  761.5     0.851    189       joined
+refined  refined_scaffold_7   contig_053:L  contig_077:R  1048.42   0.913    286       joined
+refined  refined_scaffold_7   contig_077:L  contig_093:L  19.95     0.324    17        extended
+refined  refined_scaffold_7   contig_093:R  contig_044:L  556.39    0.65     201       joined
+refined  refined_scaffold_7   contig_044:R  contig_103:L  1161.53   0.996    327       joined
+refined  refined_scaffold_7   contig_103:R  contig_113:L  84.89     0.471    46        joined
+refined  refined_scaffold_7   contig_113:R  contig_009:L  769.99    1.43     167       joined
+refined  refined_scaffold_7   contig_103:R  contig_039:L  162.23    0.818    42        placed
+refined  refined_scaffold_7   contig_039:R  contig_141:L  331.37    0.724    63        placed
+refined  refined_scaffold_7   contig_141:R  contig_138:L  91.33     1.073    16        placed
+refined  refined_scaffold_7   contig_138:R  contig_113:L  573.39    0.756    113       placed
+refined  refined_scaffold_8   contig_026:R  contig_115:L  1815.03   1.701    458       joined
+refined  refined_scaffold_8   contig_115:R  contig_130:L  1002.04   0.85     312       joined
+refined  refined_scaffold_8   contig_130:R  contig_020:L  995.44    1.838    288       joined
+refined  refined_scaffold_8   contig_020:R  contig_094:L  864.31    0.91     241       joined
+refined  refined_scaffold_8   contig_094:R  contig_092:L  2259.22   1.633    634       joined
+refined  refined_scaffold_8   contig_092:R  contig_059:L  1130.44   1.398    284       joined
+refined  refined_scaffold_8   contig_059:R  contig_117:L  768.23    1.016    197       joined
+refined  refined_scaffold_8   contig_117:R  contig_013:L  781.99    1.296    180       joined
+refined  refined_scaffold_8   contig_013:R  contig_060:L  790.87    0.916    204       joined
+refined  refined_scaffold_8   contig_060:R  contig_100:L  987       1.384    235       joined
+refined  refined_scaffold_9   contig_101:R  contig_062:L  308.79    0.614    140       joined
+refined  refined_scaffold_9   contig_062:R  contig_037:L  1767      1.178    543       joined
+refined  refined_scaffold_9   contig_037:R  contig_030:L  1177.07   2.077    277       joined
+refined  refined_scaffold_9   contig_030:R  contig_019:L  801.4     1.58     178       joined
+refined  refined_scaffold_9   contig_019:R  contig_098:L  1909.9    1.212    517       joined
+refined  refined_scaffold_9   contig_098:R  contig_005:L  1567.89   1.196    447       joined
+refined  refined_scaffold_9   contig_101:R  contig_132:L  809.93    1.874    171       placed
+refined  refined_scaffold_9   contig_132:R  contig_062:L  386.59    0.839    88        placed
+refined  refined_scaffold_10  contig_119:R  contig_073:L  285.94    0.471    129       joined
+refined  refined_scaffold_10  contig_073:R  contig_063:L  409.46    0.686    133       joined
+refined  refined_scaffold_10  contig_063:R  contig_002:L  1343.13   0.952    416       joined
+refined  refined_scaffold_10  contig_002:R  contig_085:L  624.12    1.24     168       joined
+refined  refined_scaffold_10  contig_085:R  contig_095:L  163.36    0.598    53        joined
+refined  refined_scaffold_10  contig_095:R  contig_146:L  1656.18   1.208    417       joined
+refined  refined_scaffold_10  contig_119:R  contig_112:L  575.07    1.37     129       placed
+refined  refined_scaffold_10  contig_112:R  contig_073:L  318.3     0.996    62        placed
+refined  refined_scaffold_10  contig_085:R  contig_126:L  556.41    2.017    112       placed
+refined  refined_scaffold_10  contig_126:R  contig_095:L  370.11    0.737    83        placed
+refined  refined_scaffold_11  contig_029:R  contig_018:L  1786.84   1.472    468       joined
+refined  refined_scaffold_11  contig_018:R  contig_075:L  203.07    0.353    83        joined
+refined  refined_scaffold_11  contig_075:R  contig_128:R  76.42     0.371    5         extended
+refined  refined_scaffold_11  contig_128:L  contig_078:R  1058.45   1.067    308       joined
+refined  refined_scaffold_11  contig_078:L  contig_045:R  1597.81   1.123    459       joined
+refined  refined_scaffold_11  contig_018:R  contig_022:L  356.79    0.775    72        placed
+refined  refined_scaffold_11  contig_022:R  contig_075:L  308.08    1.528    53        placed
+refined  refined_scaffold_11  contig_075:R  contig_061:L  14.95     3.143    4         placed
+refined  refined_scaffold_11  contig_061:R  contig_128:R  0         0        0         placed
+refined  refined_scaffold_12  contig_068:R  contig_069:L  1492.27   1.542    318       joined
+refined  refined_scaffold_12  contig_069:R  contig_032:L  1014.3    1.645    222       joined
+refined  refined_scaffold_12  contig_032:R  contig_047:L  486.54    0.705    151       joined
+refined  refined_scaffold_12  contig_047:R  contig_097:L  429.5     0.927    108       joined
+refined  refined_scaffold_12  contig_097:R  contig_038:L  1032.59   1.288    288       joined
+refined  refined_scaffold_12  contig_032:R  contig_008:L  497.72    1.317    109       placed
+refined  refined_scaffold_12  contig_008:R  contig_047:L  382.07    0.699    75        placed
+refined  refined_scaffold_12  contig_097:R  contig_106:L  500.56    1.613    115       placed
+refined  refined_scaffold_12  contig_106:R  contig_038:L  584.91    1.181    111       placed
+refined  refined_scaffold_13  contig_027:R  contig_091:L  1399.61   1.208    367       joined
+refined  refined_scaffold_13  contig_091:R  contig_052:L  1218.43   0.967    347       joined
+refined  refined_scaffold_14  contig_096:R  contig_028:L  679.58    1.248    167       joined
+refined  refined_scaffold_14  contig_028:R  contig_043:L  1316.72   1.46     305       joined
+refined  refined_scaffold_14  contig_043:R  contig_083:L  1384.36   1.328    330       joined
+refined  refined_scaffold_14  contig_083:R  contig_135:L  1272.18   1.31     361       joined
+refined  refined_scaffold_15  contig_070:R  contig_001:L  6368.59   2.019    1375      joined
+refined  refined_scaffold_15  contig_001:R  contig_055:L  20810.48  1.509    3708      placed
+
+[table: scaffolds]
+scaffold             length_bp  contigs  gc_pct  circular
+refined_scaffold_1   1532011    14       37.90   false
+refined_scaffold_2   1091363    13       38.16   false
+refined_scaffold_3   1091006    12       38.06   false
+refined_scaffold_4   1078255    14       38.47   false
+refined_scaffold_5   948120     10       38.06   false
+refined_scaffold_6   924509     14       38.20   false
+refined_scaffold_7   889318     13       38.48   false
+refined_scaffold_8   813244     11       38.34   false
+refined_scaffold_9   784375     8        38.64   false
+refined_scaffold_10  745799     9        38.37   false
+refined_scaffold_11  670148     8        39.03   false
+refined_scaffold_12  666858     8        38.07   false
+refined_scaffold_13  562655     3        38.49   false
+refined_scaffold_14  270185     5        38.73   false
+refined_scaffold_15  85791      3        17.11   false
+refined_scaffold_16  4248       1        45.15   false
+
+[table: steps]
+step    program            seconds
+pre     instagraal-pre     8.8
+refine  instagraal-refine  1.3
+post    instagraal-post    34.3
+stats   instagraal-stats   0.4

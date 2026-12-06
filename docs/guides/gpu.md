@@ -43,14 +43,17 @@ uses one GPU. `CUDA_VISIBLE_DEVICES` restricts the GPUs a run sees.
 ## Docker { #docker }
 
 The images at `ghcr.io/koszullab/instagraal` hold Ubuntu, Python 3.12, CUDA
-and instaGRAAL with pycuda. Each is built for one CUDA version: 11.8.0 and
-12.4.1 (Ubuntu 22.04), 12.8.1 and 13.2.1 (Ubuntu 24.04).
+and instaGRAAL with its `gpu` extra, pycuda, installed from the wheel on PyPI
+in a virtual environment, `/opt/venv`, first on the `PATH`. Each is built for
+one CUDA version: 11.8.0 and 12.4.1 (Ubuntu 22.04), 12.8.1 and 13.2.1
+(Ubuntu 24.04).
 
 | Tag | What it is |
 |---|---|
 | `latest-cuda<cuda>` | The newest release, e.g. `latest-cuda11.8.0` |
 | `latest` | The same as `latest-cuda11.8.0` |
 | `<version>-cuda<cuda>` | A release, e.g. `<version>-cuda12.4.1` |
+| `<version>` | The same as `<version>-cuda11.8.0` |
 | `master-cuda<cuda>` | The development version, rebuilt at each push to `master` |
 | `sha-<commit>-cuda<cuda>` | One commit of `master` |
 

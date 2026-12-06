@@ -8,13 +8,15 @@ decreasing-resolution contact maps in hdf5 format.
 import gzip
 import os
 import shutil
-import h5py
 import sys
+
+import h5py
 import numpy as np
-from .fragment import basic_fragment as B_frag
-from matplotlib import pyplot as plt
 import scipy.sparse as sp
+from matplotlib import pyplot as plt
+
 from . import log
+from .fragment import basic_fragment as B_frag
 from .log import logger
 
 logger.setLevel(log.CURRENT_LOG_LEVEL)
@@ -124,7 +126,7 @@ def build_and_filter(base_folder, size_pyramid, factor, thresh_factor=1, output_
                 os.path.exists(new_contig_list_file)
                 and os.path.exists(new_fragments_list_file)
                 and os.path.exists(new_abs_fragments_contacts_file)
-                and os.path.exists((sub_2_super_frag_index_file))
+                and os.path.exists(sub_2_super_frag_index_file)
             ):
                 logger.info("level already built")
                 nfrags = file_len(new_fragments_list_file) - 1
@@ -293,7 +295,7 @@ def abs_contact_2_coo_file(abs_contact_file, coo_file):
     """
 
     sparse_dict = dict()
-    h = open(abs_contact_file, "r")
+    h = open(abs_contact_file)
     all_lines = h.readlines()
     n_lines = len(all_lines)
     for i in range(1, n_lines):
@@ -347,7 +349,7 @@ def fill_sparse_pyramid_level(pyramid_handle, level, contact_file, nfrags):
     """
 
     sparse_dict = dict()
-    with open(contact_file, "r") as h:
+    with open(contact_file) as h:
         all_lines = h.readlines()
     n_lines = len(all_lines)
     for i in range(1, n_lines):
@@ -412,7 +414,7 @@ def init_frag_list(fragment_list, new_frag_list):
         The number of records processed this way.
     """
 
-    handle_frag_list = open(fragment_list, "r")
+    handle_frag_list = open(fragment_list)
     handle_new_frag_list = open(new_frag_list, "w")
     handle_new_frag_list.write(
         "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n"
@@ -477,8 +479,8 @@ def subsample_data_set(
     old_2_new_file,
 ):
 
-    logger.debug("fact sub sampling = {}".format(fact_sub_sample))
-    logger.debug("minimum bin numer per contig = {}".format(min_bin_per_contig))
+    logger.debug(f"fact sub sampling = {fact_sub_sample}")
+    logger.debug(f"minimum bin numer per contig = {min_bin_per_contig}")
     if fact_sub_sample <= 1:
         logger.info("subsampling : nothing to do")
         shutil.copy(fragments_list, new_fragments_list_file)
@@ -503,7 +505,7 @@ def subsample_data_set(
         id_frag_abs = 0
 
         # reading contig info !!!! #######################################
-        handle_contig_info = open(contig_info, "r")
+        handle_contig_info = open(contig_info)
         handle_contig_info.readline()
         sum_length_contigs = 0
         while 1:
@@ -575,12 +577,12 @@ def subsample_data_set(
                 )
             )
             # write new fragments list
-        logger.info("size matrix before sub sampling = {}".format(id_frag_abs))
-        logger.info("size matrix after sub sampling = {}".format(new_abs_id_frag))
-        logger.info("sum length contigs = {}".format(sum_length_contigs))
+        logger.info(f"size matrix before sub sampling = {id_frag_abs}")
+        logger.info(f"size matrix after sub sampling = {new_abs_id_frag}")
+        logger.info(f"sum length contigs = {sum_length_contigs}")
 
         # reading fragments list !!!! #######################################
-        handle_fragments_list = open(fragments_list, "r")
+        handle_fragments_list = open(fragments_list)
         handle_fragments_list.readline()
         id_abs = 0
         while 1:
@@ -634,7 +636,7 @@ def subsample_data_set(
         )
         # print "id problem",spec_new_frags[1]
         nfrags = len(keys_new_frags)
-        logger.info("nfrags = {}".format(nfrags))
+        logger.info(f"nfrags = {nfrags}")
         for new_frag in keys_new_frags:
             id = str(spec_new_frags[new_frag]["id_rel"])
 
@@ -676,7 +678,7 @@ def subsample_data_set(
             logger.info("update sparse contacts file...")  # index 0 based
             handle_new_abs_fragments_contacts = open(new_abs_fragments_contacts_file, "w")
             handle_new_abs_fragments_contacts.write("%s\t%s\t%s\n" % ("id_frag_a", "id_frag_b", "n_contact"))
-            with open(abs_fragments_contacts, "r") as handle_abs_fragments_contacts:
+            with open(abs_fragments_contacts) as handle_abs_fragments_contacts:
                 handle_abs_fragments_contacts.readline()
                 all_lines = handle_abs_fragments_contacts.readlines()
             sparse_dict = dict()
@@ -746,7 +748,7 @@ def remove_problematic_fragments(
     level = pyramid["0"]
     np_2_scipy_sparse = level["data"]
     nfrags = int(level["nfrags"][0, 0])
-    logger.info("nfrags = {}".format(nfrags))
+    logger.info(f"nfrags = {nfrags}")
     sparse_mat_csr = sp.csr_matrix(
         (np_2_scipy_sparse[2, :], np_2_scipy_sparse[0:2, :]),
         shape=(nfrags, nfrags),
@@ -757,11 +759,11 @@ def remove_problematic_fragments(
     mean_spars = collect_sparsity.mean()
     std_spars = collect_sparsity.std()
     max_spars = collect_sparsity.max()
-    logger.info("n init frags = {}".format(nfrags))
-    logger.info("mean sparsity = {}".format(mean_spars))
-    logger.info("median sparsity = {}".format(np.median(collect_sparsity)))
-    logger.info("std sparsity = {}".format(std_spars))
-    logger.info("max_sparsity = {}".format(max_spars))
+    logger.info(f"n init frags = {nfrags}")
+    logger.info(f"mean sparsity = {mean_spars}")
+    logger.info(f"median sparsity = {np.median(collect_sparsity)}")
+    logger.info(f"std sparsity = {std_spars}")
+    logger.info(f"max_sparsity = {max_spars}")
     plt.figure()
     plt.scatter(list(range(len(collect_sparsity))), collect_sparsity)
     plt.savefig("sparsity_plot.pdf")
@@ -777,7 +779,7 @@ def remove_problematic_fragments(
     thresh = mean_spars - thresh_factor * std_spars
     # SENSITIVE PARAMETER ########
     list_fragments_problem = list(np.nonzero(collect_sparsity == 0)[0])
-    logger.info("thresh sparsity = {}".format(thresh))
+    logger.info(f"thresh sparsity = {thresh}")
     list_fragments_problem = list(np.nonzero(collect_sparsity <= thresh)[0])
     list_fragments_problem_too_large = list(np.nonzero(collect_sparsity > thresh_max)[0])
     list_fragments_problem.extend(list_fragments_problem_too_large)
@@ -813,7 +815,7 @@ def remove_problematic_fragments(
     list_fragments_problem = list(list_fragments_problem)
     list_fragments_problem.extend(list_short_frags)
     list_fragments_problem = np.unique(list_fragments_problem)
-    logger.info("number of fragments to remove = {}".format(len(list_fragments_problem)))
+    logger.info(f"number of fragments to remove = {len(list_fragments_problem)}")
 
     # build Contigs.init_contigs dictionary ( need to know the number of frags
     # per contig)
@@ -845,7 +847,7 @@ def remove_problematic_fragments(
     new_id_frag_abs = 1
     init_id_frag_abs = 0
     old_2_new_frags = dict()
-    handle_fragments_list = open(fragments_list, "r")
+    handle_fragments_list = open(fragments_list)
     handle_fragments_list.readline()
     spec_new_frags = dict()
     tmp_cumul = {
@@ -961,11 +963,11 @@ def remove_problematic_fragments(
             new_id_frag_rel += 1
             new_id_frag_abs += 1
 
-    logger.debug("max new id = {}".format(new_id_frag_abs))
+    logger.debug(f"max new id = {new_id_frag_abs}")
     handle_new_contigs_list = open(new_contig_list_file, "w")
     handle_new_contigs_list.write("%s\t%s\t%s\t%s\n" % ("contig", "length_kb", "n_frags", "cumul_length"))
 
-    handle_contig_info = open(contig_info, "r")
+    handle_contig_info = open(contig_info)
     handle_contig_info.readline()
     cumul_length = 0
 
@@ -988,7 +990,7 @@ def remove_problematic_fragments(
     logger.info("update contacts files...")
     handle_new_abs_fragments_contacts = open(new_abs_fragments_contacts_file, "w")
     handle_new_abs_fragments_contacts.write("%s\t%s\t%s\n" % ("id_frag_a", "id_frag_b", "n_contact"))
-    with open(abs_fragments_contacts, "r") as handle_abs_fragments_contacts:
+    with open(abs_fragments_contacts) as handle_abs_fragments_contacts:
         all_lines = handle_abs_fragments_contacts.readlines()
 
     #     for id_line_contacts in xrange(1, len(all_lines_contact)):
@@ -1033,7 +1035,7 @@ def remove_problematic_fragments(
 # PROBLEM PROBLEM PROBLEM PROBLEM PROBLEM #####
 def get_contig_info_from_file(contig_info):
 
-    handle_contig_info = open(contig_info, "r")
+    handle_contig_info = open(contig_info)
     handle_contig_info.readline()
     init_contigs = dict()
     list_contigs = []
@@ -1057,7 +1059,7 @@ def get_contig_info_from_file(contig_info):
 
 
 def get_frag_info_from_fil(fragments_list):
-    handle_list_fragments = open(fragments_list, "r")
+    handle_list_fragments = open(fragments_list)
     handle_list_fragments.readline()
     fragments_info = dict()
     id = 0
@@ -1095,7 +1097,7 @@ def new_remove_problematic_fragments(
     level = pyramid["0"]
     np_2_scipy_sparse = level["data"]
     nfrags = int(level["nfrags"][0, 0])
-    logger.debug("nfrags = {}".format(nfrags))
+    logger.debug(f"nfrags = {nfrags}")
 
     sparse_mat_csr = sp.csr_matrix(
         (np_2_scipy_sparse[2, :], np_2_scipy_sparse[0:2, :]),
@@ -1106,19 +1108,19 @@ def new_remove_problematic_fragments(
     mean_spars = collect_sparsity.mean()
     std_spars = collect_sparsity.std()
     max_spars = collect_sparsity.max()
-    logger.debug("n init frags = {}".format(nfrags))
-    logger.debug("mean sparsity = {}".format(mean_spars))
-    logger.debug("std sparsity = {}".format(std_spars))
-    logger.debug("max_sparsity = {}".format(max_spars))
+    logger.debug(f"n init frags = {nfrags}")
+    logger.debug(f"mean sparsity = {mean_spars}")
+    logger.debug(f"std sparsity = {std_spars}")
+    logger.debug(f"max_sparsity = {max_spars}")
     thresh = mean_spars - 1.01 * std_spars  # para g1
     thresh = mean_spars * 0.8  # for de novo chr14
     thresh = 0.0009  # for de novo chr14
-    logger.debug("thresh sparsity = {}".format(thresh))
+    logger.debug(f"thresh sparsity = {thresh}")
     plt.hist(collect_sparsity, 500)
     plt.show()
     list_fragments_problem = np.nonzero(collect_sparsity <= thresh)[0]
 
-    logger.info("number of fragments to remove = {}".format(len(list_fragments_problem)))
+    logger.info(f"number of fragments to remove = {len(list_fragments_problem)}")
     handle_new_fragments_list = open(new_fragments_list_file, "w")
     handle_new_fragments_list.write(
         "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n"
@@ -1167,7 +1169,7 @@ def new_remove_problematic_fragments(
     new_id_frag_abs = 1
     init_id_frag_abs = 0
     old_2_new_frags = dict()
-    handle_fragments_list = open(fragments_list, "r")
+    handle_fragments_list = open(fragments_list)
     handle_fragments_list.readline()
     spec_new_frags = dict()
     tmp_cumul = {
@@ -1284,11 +1286,11 @@ def new_remove_problematic_fragments(
             new_id_frag_abs += 1
 
     # Update contig info file
-    logger.debug("max new id = {}".format(new_id_frag_abs))
+    logger.debug(f"max new id = {new_id_frag_abs}")
     handle_new_contigs_list = open(new_contig_list_file, "w")
     handle_new_contigs_list.write("%s\t%s\t%s\t%s\n" % ("contig", "length_kb", "n_frags", "cumul_length"))
 
-    handle_contig_info = open(contig_info, "r")
+    handle_contig_info = open(contig_info)
     handle_contig_info.readline()
     cumul_length = 0
 
@@ -1311,7 +1313,7 @@ def new_remove_problematic_fragments(
 
     logger.info("update contacts files...")
     handle_new_abs_fragments_contacts = open(new_abs_fragments_contacts_file, "w")
-    handle_abs_fragments_contacts = open(abs_fragments_contacts, "r")
+    handle_abs_fragments_contacts = open(abs_fragments_contacts)
     handle_new_abs_fragments_contacts.write("%s\t%s\t%s\n" % ("id_frag_a", "id_frag_b", "n_contact"))
     all_lines = handle_abs_fragments_contacts.readlines()
     sparse_dict = dict()
@@ -1407,7 +1409,7 @@ class pyramid:
         return lev
 
     def build_frag_dictionnary(self, fragments_list, level):
-        handle_list_fragments = open(fragments_list, "r")
+        handle_list_fragments = open(fragments_list)
         handle_list_fragments.readline()
         fragments_info = dict()
         id = 1
@@ -1482,7 +1484,7 @@ class pyramid:
         return fragments_info, contig_dict, list_contigs, list_contigs_id
 
     def update_super_index(self, dict_frag, super_index_file):
-        handle_super_index = open(super_index_file, "r")
+        handle_super_index = open(super_index_file)
         handle_super_index.readline()
 
         while 1:
@@ -1604,9 +1606,9 @@ class pyramid:
         x = area[0]
         y = area[1]
         level = x[2]
-        logger.debug("x = {}".format(x))
-        logger.debug("y = {}".format(y))
-        logger.debug("level = {}".format(level))
+        logger.debug(f"x = {x}")
+        logger.debug(f"y = {y}")
+        logger.debug(f"level = {level}")
         if level == y[2] and level > 0:
             new_level = level - 1
             high_x = self.zoom_in_pixel(x)
@@ -1717,7 +1719,7 @@ class level:
         """
         import colorsys
 
-        logger.info("loading data from level = {}".format(self.level))
+        logger.info(f"loading data from level = {self.level}")
         # self.im_init = np.array(pyramid.data[str(self.level)],
         # dtype=np.int32)
         # self.n_frags = self.im_init.shape[0]
@@ -1897,7 +1899,7 @@ class level:
         self.mean_value_trans = total_trans / np.float32(n_tot)
         if np.isnan(self.mean_value_trans):
             self.mean_value_trans = np.amin(self.sparse_mat_csr.data) / 10.0
-        logger.debug("computed mean trans value ... = {}".format(self.mean_value_trans))
+        logger.debug(f"computed mean trans value ... = {self.mean_value_trans}")
 
         self.distri_frag = np.array(self.distri_frag)
 
@@ -1909,7 +1911,7 @@ class level:
     def init_data(
         self,
     ):
-        logger.info("init data {}".format(self.level))
+        logger.info(f"init data {self.level}")
         if np.__version__ == "1.7.1" or np.__version__ == "1.8.0.dev-1a9aa5a":
             tmp = np.empty_like(self.im_init)
             np.copyto(tmp, self.im_init)

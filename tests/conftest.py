@@ -15,6 +15,7 @@ import matplotlib
 import pytest
 from click.testing import CliRunner
 
+from instagraal.cli.endtoend import main as endtoend_main
 from instagraal.cli.post import main as post_main
 from instagraal.cli.pre import main as pre_main
 
@@ -46,6 +47,21 @@ REF_FASTA = TEST_DATA / "yeast.contigs.fa.gz"
 REF_PAIRS = TEST_DATA / "yeast.pairs.gz"
 NEW_INFO_FRAGS = TEST_DATA / "new_info_frags.txt"
 ENZYMES = "DpnII,HinfI"
+# The run of instagraal-endtoend that the tests read (endtoend_run): the test data, in CPU mode.
+ENDTOEND_ARGS = (
+    REF_FASTA.name,
+    REF_PAIRS.name,
+    "--enzyme",
+    ENZYMES,
+    "--mode",
+    "cpu",
+    "--resolutions",
+    "10000",
+    "--no-balance",
+    "--output-dir",
+    "out",
+    "--quiet",
+)
 
 # The modules of instagraal that import pycuda: the MCMC scaffolder. No other command imports them.
 PYCUDA_USERS = ("instagraal.instagraal", "instagraal.simu_single", "instagraal.cuda_lib_gl_single", "instagraal.gpustruct")
@@ -109,3 +125,23 @@ def post_output_dir(tmp_path_factory):
     )
     assert result.exit_code == 0, f"instagraal-post failed (exit {result.exit_code}):\n{result.output}"
     return out
+
+
+@pytest.fixture(scope="session")
+def endtoend_run(tmp_path_factory):
+    """Run ``instagraal-endtoend`` on the test data, in CPU mode, and return its working directory.
+
+    Its output directory is ``out/`` there, beside links to the test data,
+    which the command line names as they are: the log and the report name
+    them so. The pipeline runs its steps as it does for a user, as programs:
+    those of the environment that runs the tests. It takes about 45 s.
+    """
+    cwd = tmp_path_factory.mktemp("endtoend_run")
+    for path in (REF_FASTA, REF_PAIRS):
+        (cwd / path.name).symlink_to(path)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.chdir(cwd)
+        mp.setattr(sys, "argv", ["instagraal-endtoend", *ENDTOEND_ARGS])
+        result = CliRunner().invoke(endtoend_main, list(ENDTOEND_ARGS))
+    assert result.exit_code == 0, f"instagraal-endtoend failed (exit {result.exit_code}):\n{result.output}"
+    return cwd

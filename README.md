@@ -1,11 +1,13 @@
 # instaGRAAL
 
 [![PyPI version](https://img.shields.io/pypi/v/instagraal.svg)](https://pypi.org/project/instagraal/)
-![PyPI - Python Version](https://img.shields.io/pypi/pyversions/instagraal.svg)
-[![Tests](https://github.com/koszullab/instaGRAAL/actions/workflows/test-cpu.yml/badge.svg)](https://github.com/koszullab/instaGRAAL/actions/workflows/test-cpu.yml)
-[![Docs](https://github.com/koszullab/instaGRAAL/actions/workflows/docs.yml/badge.svg)](https://koszullab.github.io/instagraal/)
+[![Python versions](https://img.shields.io/pypi/pyversions/instagraal.svg)](https://pypi.org/project/instagraal/)
+[![CI](https://github.com/koszullab/instaGRAAL/actions/workflows/ci.yml/badge.svg)](https://github.com/koszullab/instaGRAAL/actions/workflows/ci.yml)
+[![Docs](https://github.com/koszullab/instaGRAAL/actions/workflows/docs.yml/badge.svg)](https://koszullab.github.io/instaGRAAL/)
+[![Codecov](https://codecov.io/gh/koszullab/instaGRAAL/branch/master/graph/badge.svg)](https://codecov.io/gh/koszullab/instaGRAAL)
 [![DOI](https://img.shields.io/badge/DOI-10.1186%2Fs13059--020--02041--z-blue)](https://doi.org/10.1186/s13059-020-02041-z)
 [![License: GPLv3](https://img.shields.io/badge/License-GPL%203-0298c3.svg)](https://opensource.org/licenses/GPL-3.0)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
 Chromosome-level scaffolding of genomes from Hi-C contacts: instaGRAAL orders
 and orients the contigs of an assembly into chromosomes from the contacts of a
@@ -18,13 +20,13 @@ new assembly.
   <img src="https://raw.githubusercontent.com/koszullab/instaGRAAL/master/docs/images/yeast-before-after.webp" alt="The Hi-C contact map of 146 yeast contigs, then of the 16 scaffolds instaGRAAL makes of them" width="720">
 </p>
 
-**Documentation: <https://koszullab.github.io/instagraal/>**:
-[quickstart](https://koszullab.github.io/instagraal/quickstart/),
-[the end-to-end pipeline](https://koszullab.github.io/instagraal/end-to-end/),
-[a showcase on a metagenome](https://koszullab.github.io/instagraal/showcase/),
-[concepts](https://koszullab.github.io/instagraal/concepts/),
-[CLI reference](https://koszullab.github.io/instagraal/cli/) and
-[file formats](https://koszullab.github.io/instagraal/formats/).
+**Documentation: <https://koszullab.github.io/instaGRAAL/>**:
+[quickstart](https://koszullab.github.io/instaGRAAL/quickstart/),
+[the end-to-end pipeline](https://koszullab.github.io/instaGRAAL/end-to-end/),
+[a showcase on a metagenome](https://koszullab.github.io/instaGRAAL/showcase/),
+[concepts](https://koszullab.github.io/instaGRAAL/concepts/),
+[CLI reference](https://koszullab.github.io/instaGRAAL/cli/) and
+[file formats](https://koszullab.github.io/instaGRAAL/formats/).
 
 ## Installation
 
@@ -33,10 +35,10 @@ pip install instagraal            # every step but the MCMC scaffolder, on any m
 pip install "instagraal[gpu]"     # with the MCMC scaffolder: an NVIDIA GPU and the CUDA toolkit
 ```
 
-instaGRAAL needs Python 3.10 to 3.12. Docker images with CUDA are at
+instaGRAAL needs Python 3.10 or later. Docker images with CUDA are at
 `ghcr.io/koszullab/instagraal`. See
-[Installation](https://koszullab.github.io/instagraal/installation/) and
-[GPUs, CUDA and Docker](https://koszullab.github.io/instagraal/guides/gpu/).
+[Installation](https://koszullab.github.io/instaGRAAL/installation/) and
+[GPUs, CUDA and Docker](https://koszullab.github.io/instaGRAAL/guides/gpu/).
 
 ## Usage
 
@@ -62,8 +64,10 @@ instagraal-endtoend contigs.fa hicstuff/sample.valid_idx.pairs.gz --enzyme DpnII
 
 It writes, in `out/`, the scaffolds (`final_genome.fa`) and their layout
 (`final_info_frags.txt`); the contact maps of the scaffolds (`post/`,
-among them a multi-resolution `.mcool` file); and the outputs of each step.
-Each step is also a command:
+among them a multi-resolution `.mcool` file); the outputs of each step; the
+log of the run; and its report, a page to open in a browser
+(`<name>.report.html`), whose row MultiQC reads. Each step is also a
+command:
 
 | Command | What it does |
 |---|---|
@@ -74,17 +78,18 @@ Each step is also a command:
 | `instagraal-refine` | Joins whole contigs from the contacts next to their ends, and scores the joins of a layout. |
 | `instagraal-post` | Lifts the pairs over to the scaffolds, and writes their contact maps. |
 | `instagraal-stats` | Prints the statistics of assemblies, side by side. |
+| `instagraal-report` | Writes the report of a run of `instagraal-endtoend`, from its output directory: a page, its numbers and its row in MultiQC. |
 | `instagraal-test` | Checks a GPU installation on a test dataset. |
 
 `<command> --help` lists the options of each. The
-[quickstart](https://koszullab.github.io/instagraal/quickstart/) runs
+[quickstart](https://koszullab.github.io/instaGRAAL/quickstart/) runs
 instaGRAAL on the test data of this repository, in a minute, without a GPU.
 
 ## Upgrading
 
 `instagraal-endtoend` now runs `--mode default` (`--mode legacy` for the
 pipeline of 0.2.0), and pycuda is the `gpu` extra.
-[Upgrading](https://koszullab.github.io/instagraal/upgrading/) lists every
+[Upgrading](https://koszullab.github.io/instaGRAAL/upgrading/) lists every
 change, from 0.2.0 and from 0.1.
 
 ## Contributing
@@ -102,7 +107,7 @@ Contributions are welcome: see
 > <https://doi.org/10.1186/s13059-020-02041-z>
 
 GRAAL, BibTeX and the studies that use instaGRAAL:
-[Citing instaGRAAL](https://koszullab.github.io/instagraal/citation/).
+[Citing instaGRAAL](https://koszullab.github.io/instaGRAAL/citation/).
 
 ## License
 

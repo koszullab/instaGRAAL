@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# coding: utf-8
 
 """Functions to manipulate info_frags.txt files and BED files.
 
@@ -27,8 +26,8 @@ from ._scaffold_correct import (
     integrate_lost_dna,
     is_block,
     rearrange_intra_scaffolds,
-    reorient_consecutive_blocks,
     remove_spurious_insertions,
+    reorient_consecutive_blocks,
 )
 from ._scaffold_io import (
     DEFAULT_CRITERION,

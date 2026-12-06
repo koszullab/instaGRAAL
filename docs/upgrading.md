@@ -20,15 +20,31 @@
 - **pycuda is an extra.** `pip install instagraal` no longer installs pycuda:
   for the MCMC scaffolder, install `pip install "instagraal[gpu]"` (see
   [Installation](installation.md)). The Docker images have it.
+- **The `test` and `dev` extras are gone.** To work on instaGRAAL, `uv sync`
+  in a clone installs the development tools (see
+  [Contributing](contributing.md)).
 - **`instagraal-polish --junction` defaults to `NNNNNN`.** It joined the bins
   of different contigs with nothing, while `instagraal-post --junction`
   assumed 6 bp: their defaults now agree. For the former FASTA files, run
   `instagraal-polish --junction ''` and `instagraal-post --junction 0`.
 - **Python API**: `instagraal.instagraal.instagraal_class` no longer has
   `start_MCMC`, `start_MTM` and `setup_simu`, which could not run.
+- **Logs**: `instagraal` no longer writes `instagraal-<date>.log` in the
+  current directory; it logs to the terminal. `instagraal-endtoend` writes the
+  log of its run in its output directory,
+  `<name>.instagraal_<YYYYMMDDHHMMSS>.log` (see
+  [File formats](formats.md#the-log-of-a-run)). In Python, configure logging
+  (`logging.basicConfig(level=logging.INFO)`) to see the MCMC's records.
+- **Reports**: `instagraal-endtoend` ends with `instagraal-report`, which
+  writes the report of the run in its output directory,
+  `<name>.report.html`, `<name>.report.txt` and `<name>.report_mqc.yaml` (see
+  [File formats](formats.md#the-report-of-a-run)), and replaces those of an
+  earlier run of the sample there. MultiQC finds the last.
 - **Docker**: the images of releases are tagged `<version>-cuda<cuda>` and
-  `latest-cuda<cuda>`, and `latest` is `latest-cuda11.8.0` (see
-  [GPUs, CUDA and Docker](guides/gpu.md#docker)).
+  `latest-cuda<cuda>`, and `<version>` and `latest` are the CUDA 11.8.0 image
+  (see [GPUs, CUDA and Docker](guides/gpu.md#docker)). They hold instaGRAAL
+  and pycuda, in a virtual environment first on the `PATH`, and no longer the
+  test and lint tools of the former `dev` extra.
 
 The [Changelog](changelog.md) lists every change, among them the fixes to
 polishing, which put back every base the scaffolder left out exactly once.
@@ -48,7 +64,7 @@ added the steps around the scaffolder.
 | `instagraal-polish -m plot` | `contig_composition.png`, written by every mode but `fasta` |
 | `instagraal-polish -j` (none by default) | `NNNNNN` by default |
 | pycuda built by hand, with OpenGL and Boost (`instagraal-setup`) | `pip install "instagraal[gpu]"` |
-| Python 3.4 or later | Python 3.10 to 3.12 |
+| Python 3.4 or later | Python 3.10 or later |
 
 New since 0.1: `instagraal-pre`, `instagraal-refine`, `instagraal-post`,
 `instagraal-endtoend`, `instagraal-stats` and `instagraal-test` (see the

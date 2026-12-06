@@ -9,13 +9,14 @@ import pathlib
 
 import pytest
 from Bio import SeqIO
-from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
+from Bio.SeqRecord import SeqRecord
 
 from instagraal.assembly_stats import (
     compute_assembly_stats,
     format_assembly_stats,
     format_comparison_table,
+    length_stats,
     log_assembly_stats,
     print_assembly_stats,
 )
@@ -164,6 +165,24 @@ class TestNxLxMetrics:
         )
         stats = compute_assembly_stats(str(fa))
         assert stats["n50"] >= stats["n90"]
+
+
+class TestLengthStats:
+    """length_stats computes compute_assembly_stats' statistics from the lengths alone."""
+
+    def test_same_as_from_the_fasta(self, tmp_path):
+        sequences = {"a": "ACGT" * 100, "b": "GGCC" * 30, "c": "AT" * 77, "d": "A"}
+        stats = compute_assembly_stats(str(_write_fasta(tmp_path, sequences)))
+        assert length_stats([len(s) for s in sequences.values()], stats["gc_content"]) == stats
+
+    def test_empty_sequences_are_left_out(self):
+        assert length_stats([0, 30, 0, 10]) == length_stats([10, 30])
+        assert length_stats([10, 30])["n_contigs"] == 2
+
+    def test_no_sequence(self):
+        stats = length_stats([0])
+        assert stats["n_contigs"] == stats["n50"] == stats["total_length"] == 0
+        assert stats["gc_content"] == 0.0
 
 
 # ---------------------------------------------------------------------------

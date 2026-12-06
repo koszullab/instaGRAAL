@@ -160,9 +160,185 @@ with no junction between contigs; `info_frags.txt` names them
 `3C-assembly|contig_<n>`. `pyramids/`, in the output directory, holds the contact maps of every level:
 `pyramid_1_no_thresh/` before the coverage filter, `pyramid_9_thresh_auto/`
 after it, one `level_<n>/` folder each, and an HDF5 file of the contacts. In
-the current directory, `instagraal` writes its log, `instagraal-<date>.log`,
-and `sparsity_plot.pdf` and `sparsity_hist.pdf`, the share of fragments each
-fragment is in contact with, which the coverage filter reads.
+the current directory, `instagraal` writes `sparsity_plot.pdf` and
+`sparsity_hist.pdf`, the share of fragments each fragment is in contact with,
+which the coverage filter reads. It writes no log file: its records go to
+stderr, and in `instagraal-endtoend`, to [the log of the run](#the-log-of-a-run).
+
+## The log of a run { #the-log-of-a-run }
+
+`instagraal-endtoend` writes the log of its run in its output directory,
+`<name>.instagraal_<YYYYMMDDHHMMSS>.log`: `<name>` is `--cool-name`, or the
+name of the pairs file without `.pairs` and `.gz`, and the time is when the
+run started, in local time. A dry run writes none, and no other command
+writes a log file. The log starts with a header, hicstuff's: the version, the
+date, the command line, then one line per option, as the run took it (`mode`
+as its steps, which `--mode` takes back; `cycles` as the mode chose it), and
+`---`:
+
+```text
+## instagraal: v0.3.0 log file
+## date: 2026-12-05 10:15:30
+## cmd: instagraal-endtoend contigs.fa pairs.gz --enzyme DpnII,HinfI --mode cpu
+## fasta: contigs.fa
+## pairs: pairs.gz
+## enzyme: DpnII,HinfI
+## output_dir: out
+## mode: refine,extend
+## device: 0
+## level: 4
+## cycles: 10
+…
+---
+```
+
+Then a line per record, `<date> :: <level> :: <message>`, the date as
+`2026-12-05,10:15:30`: what the run prints on the terminal, and what its steps
+print, at the level their own records give (`instagraal`'s), else INFO from
+their stdout and WARNING from their stderr. The log takes INFO and above,
+DEBUG too with `--debug`; `--quiet` keeps the MCMC's records off the terminal
+only. The last line says what the run wrote and how long it took:
+
+```text
+2026-12-05,10:16:19 :: INFO :: instagraal-endtoend wrote out/final_genome.fa, out/final_info_frags.txt, the contact maps in out/post and the report out/yeast.report.html after 0h 0m 49s
+```
+
+A run that fails ends with the error, then `instagraal-endtoend stopped after
+…`. [The report of the run](#the-report-of-a-run) reads the header, and the
+lines of each step: `  $ <command>`, which the run prints before it runs the
+step, and `  Done. (<seconds>s)`, at its end.
+
+## The report of a run { #the-report-of-a-run }
+
+`instagraal-report` writes the report of a run of `instagraal-endtoend` in
+its output directory, and the pipeline runs it at its end. It reads that
+directory, and nothing else. Its three files are named after the sample,
+`<name>`, as the log is:
+
+| File | What it holds |
+|---|---|
+| `<name>.report.html` | A page that shows the run: the assembly before and after, its scaffolds, refine's joins, the contact maps, the run and its steps, and links to its files. It opens offline, in the output directory; its plots need [plotly.js](https://plotly.com/javascript/), which it loads from a CDN. |
+| `<name>.report.txt` | Every number of the page, for scripts (below). |
+| `<name>.report_mqc.yaml` | The run's row in [MultiQC](https://multiqc.info)'s General Statistics (below): `multiqc <directory>` finds it. |
+
+chromokit's report kit writes them, as it writes metaTOR's and hicstuff's
+reports: a pipeline that runs several of these tools on a sample, under one
+name, gets one row in MultiQC with each tool's columns.
+
+### `report.txt`
+
+Three comments, then sections, `[name]`, a key and its value per line, and
+tables, `[table: name]`, a header and a row per line, their fields
+separated by spaces. `NA` is a missing value, `true` and `false` a flag's; a
+`_pct` has 2 decimals, a `_fraction` 4:
+
+```text
+# instaGRAAL report of yeast
+# format 1: [section] then a key and its value per line; [table: name] then a header and a row
+# per line, on spaces; NA: missing. See https://koszullab.github.io/instaGRAAL/formats/#the-report-of-a-run
+
+[report]
+format_version      1
+sample              yeast
+output_dir          out
+log                 yeast.instagraal_20261205101530.log
+instagraal_version  0.3.0
+written             2026-12-05T10:16:19
+…
+[scaffolds]
+scaffolds           16
+scaffolds_bp        12157885
+scaffold_n50_bp     924509
+…
+[table: scaffolds]
+scaffold             length_bp  contigs  gc_pct  circular
+refined_scaffold_1   1532011    14       37.90   false
+…
+```
+
+`instagraal._report.read_txt` reads it back, as a dictionary of sections and
+a dictionary of tables (pandas data frames). `format_version` is the format
+of `report.txt` and `report_mqc.yaml`: it goes up when a key, a column, a
+unit or a MultiQC column changes or goes, not when one comes, and the
+[changelog](changelog.md) says so.
+
+| Section | Key | Unit | What it is | MultiQC column |
+|---|---|---|---|---|
+| `report` | `format_version` | | The format of the report's files: 1 |  |
+| | `sample` | | The sample's name, `<name>` |  |
+| | `output_dir` | | The run's output directory, as `instagraal-report` was given it |  |
+| | `log` | | The log of the run that the report read; NA without one |  |
+| | `instagraal_version` | | The version of instaGRAAL that wrote the report |  |
+| | `written` | | When it was written, in local time: `2026-12-05T10:16:19` |  |
+| `run` | `version` | | The version of instaGRAAL that ran the run |  |
+| | `started` | | When the run started, in local time |  |
+| | `fasta`, `pairs`, `enzyme`, `output_dir`, `mode`, … `dry_run` | | The inputs and every option of the run, as [its log's header](#the-log-of-a-run) has them: an option of `instagraal-endtoend` under its long name, `_` for `-` (`cool_name`); NA for one not given |  |
+| `commands` | `endtoend` | | The command line of the run |  |
+| | `pre`, `mcmc`, `polish`, `refine`, `post`, `stats` | | The command line of each step that ran |  |
+| `contigs` | `contigs` | | The contigs that `instagraal-pre` read (`pre/info_contigs.txt`): the assembly before scaffolding |  |
+| | `contigs_bp` | bp | Their total length |  |
+| | `contig_n50_bp` | bp | N50: the length of the contig that reaches half the assembly, the contigs taken from the longest | *Contig N50* |
+| | `contig_l50` | | L50: the number of contigs that reach half the assembly |  |
+| | `contig_n90_bp`, `contig_l90` | bp, | N90 and L90: the same for 90 % |  |
+| | `contig_max_bp`, `contig_min_bp` | bp | The longest contig, and the shortest |  |
+| | `contig_mean_bp`, `contig_median_bp` | bp | Their mean length, and their median length |  |
+| | `gc_pct` | % | Their G+C content (`pre/fragments_list.txt`) |  |
+| `scaffolds` | `scaffolds` | | The scaffolds of the final assembly (`final_genome.fa`): the assembly after | *Scaffolds* |
+| | `scaffolds_bp` | bp | Their total length |  |
+| | `scaffold_n50_bp` | bp | N50 | *Scaffold N50* |
+| | `scaffold_l50` | | L50 |  |
+| | `scaffold_n90_bp`, `scaffold_l90` | bp, | N90 and L90 |  |
+| | `scaffold_max_bp`, `scaffold_min_bp` | bp | The longest scaffold, and the shortest |  |
+| | `scaffold_mean_bp`, `scaffold_median_bp` | bp | Their mean length, and their median length |  |
+| | `gc_pct` | % | Their G+C content |  |
+| | `joins` | | The junctions between two contigs in the scaffolds (`final_info_frags.txt`) |  |
+| | `scaffolded_contigs` | | The contigs in a scaffold of two contigs or more |  |
+| `refine` | `layout_joins` | | The joins of the layout that refine checked (the MCMC's, in the `default` mode), between contigs long enough to score; NA without one (`cpu`) |  |
+| | `layout_kept`, `layout_contradicted`, `layout_unsupported`, `layout_unresolved` | | Their statuses (see [Checking a layout](guides/refine.md#checking-a-layout)); NA without a layout |  |
+| | `layout_kept_fraction` | | The share of them that refine kept |  |
+| | `joins` | | The joins of refine's first pass, between contigs of `--min-contig-length` or more |  |
+| | `second_pass` | | Whether refine ran its second pass, over whole scaffolds (`--extend`) |  |
+| | `second_pass_joins` | | Its joins |  |
+| | `short_contigs`, `short_contigs_placed` | | The contigs too short to be joined, and those placed from their contacts |  |
+| | `circular_scaffolds` | | The scaffolds whose outer ends join: circular chromosomes |  |
+| | `recentered_scaffolds` | | Those recentred on their GC skew |  |
+| `contacts` | `contacts` | | The contacts of the pairs (`post/<name>_contigs.cool`) |  |
+| | `intra_contig_fraction` | | The share of them within a contig: before scaffolding |  |
+| | `intra_scaffold_fraction` | | The share of them within a scaffold (`post/<name>_scaffolds.cool`): after |  |
+
+`contigs` and `scaffolds` hold the numbers that `instagraal-stats` prints
+at the end of the run. `run` and `commands` come from the log, and are left
+out without one; `refine` comes when the run refined
+(`refined/junctions.tsv` and `refined/refine_report.txt`), `contacts` when
+`instagraal-post` ran.
+
+| Table | Columns |
+|---|---|
+| `scaffolds` | A row per scaffold of the final assembly, in its order: `scaffold`, `length_bp`, `contigs` (how many), `gc_pct`, and `circular`, whether refine joined its outer ends (NA without refine) |
+| `joins` | `refined/junctions.tsv`, as it is (see [`junctions.tsv`](#junctionstsv)), when the run refined |
+| `steps` | A row per step of the run, from its log: `step`, `program`, and `seconds`, how long it took (NA if it did not end) |
+
+### `report_mqc.yaml`
+
+[MultiQC](https://multiqc.info)'s custom content: the sample's row in its
+General Statistics, in the `instagraal` section, whose three columns are
+`contig_n50_bp` (*Contig N50*), `scaffold_n50_bp` (*Scaffold N50*) and
+`scaffolds` (*Scaffolds*):
+
+```yaml
+id: instagraal
+section_name: instaGRAAL
+plot_type: generalstats
+pconfig:
+- contig_n50_bp:
+    title: Contig N50
+…
+data:
+  yeast:
+    contig_n50_bp: 154018
+    scaffold_n50_bp: 924509
+    scaffolds: 16
+```
 
 ## The contact maps of the scaffolds
 

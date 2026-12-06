@@ -13,16 +13,16 @@ which the ``gpu`` extra installs, and a GPU.
 """
 
 import os
+import pickle
 
-import pycuda.autoinit  # noqa: F401
+import matplotlib.pyplot as plt
 
 # helper modules
 import numpy as np
-import matplotlib.pyplot as plt
-from .simu_single import simulation
+import pycuda.autoinit  # noqa: F401
 
-import pickle
 from .log import logger
+from .simu_single import simulation
 
 DEFAULT_CYCLES = 100
 DEFAULT_LEVEL = 4
@@ -174,7 +174,7 @@ class instagraal_class:
             )
             extremities = np.unique(extremities).astype(np.int32)
             np.random.shuffle(extremities)
-            logger.info("cycle = {}".format(j))
+            logger.info(f"cycle = {j}")
             for id_frag in extremities:
                 (
                     o,
@@ -192,7 +192,7 @@ class instagraal_class:
             try:
                 self.simulation.export_new_fasta()
             except OSError as e:
-                logger.warning("Warning, could not write output files at {}: {}".format(j, e))
+                logger.warning(f"Warning, could not write output files at {j}: {e}")
 
     def full_em(
         self,
@@ -212,13 +212,13 @@ class instagraal_class:
             sampler.gpu_vect_frags.copy_from_gpu()
 
             np.random.shuffle(list_frags)
-            logger.info("cycle = {}".format(j))
+            logger.info(f"cycle = {j}")
             count = 0
             nb_frags = list_frags.size
             for id_frag in list_frags:
                 count += 1
                 if count % 100 == 0:
-                    logger.info("{}% proceeded".format(count / nb_frags))
+                    logger.info(f"{count / nb_frags}% proceeded")
                 (
                     o,
                     dist,
@@ -275,7 +275,7 @@ class instagraal_class:
                 self.simulation.export_new_fasta()
                 self.save_behaviour_to_txt()
             except OSError as e:
-                logger.warning("Warning, could not write output files at {}: {}".format(j, e))
+                logger.warning(f"Warning, could not write output files at {j}: {e}")
             try:
                 if save_matrix:
                     my_file_path = os.path.join(
@@ -285,7 +285,7 @@ class instagraal_class:
                     self.simulation.sampler.display_current_matrix(my_file_path)
                     plt.close("all")
             except OSError as e:
-                logger.warning("Could not write matrix at cycle {} due to error: {}".format(j, e))
+                logger.warning(f"Could not write matrix at cycle {j} due to error: {e}")
 
         self.save_behaviour_to_txt()
 
@@ -425,7 +425,7 @@ def run_instagraal(
             with open("graal.pkl", "wb") as pickle_handle:
                 pickle.dump(p2, pickle_handle)
         except TypeError as e:
-            logger.warning("Could not pickle state (likely due to h5py handles): {}".format(e))
+            logger.warning(f"Could not pickle state (likely due to h5py handles): {e}")
 
     # p2.ctx_gl.pop()
     # sampler.step_sampler(50)

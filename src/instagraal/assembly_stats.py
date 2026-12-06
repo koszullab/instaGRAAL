@@ -90,6 +90,25 @@ def compute_assembly_stats(fasta_path: str) -> dict:
         mean_length, median_length, n50, l50, n90, l90, gc_content.
     """
     lengths, gc = _parse_lengths_and_gc(fasta_path)
+    return length_stats(lengths, gc)
+
+
+def length_stats(lengths: list[int], gc_fraction: float = 0.0) -> dict:
+    """Compute the statistics of :func:`compute_assembly_stats` from the lengths of the sequences.
+
+    Parameters
+    ----------
+    lengths:
+        The length of each sequence, in any order; empty sequences are left
+        out.
+    gc_fraction:
+        The G+C content of the assembly, as a fraction of its bases.
+
+    Returns
+    -------
+    dict with the keys of :func:`compute_assembly_stats`.
+    """
+    lengths = [length for length in lengths if length > 0]
     if not lengths:
         return {
             "n_contigs": 0,
@@ -121,7 +140,7 @@ def compute_assembly_stats(fasta_path: str) -> dict:
         "l50": l50,
         "n90": n90,
         "l90": l90,
-        "gc_content": gc,
+        "gc_content": gc_fraction,
     }
 
 

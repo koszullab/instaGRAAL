@@ -1,0 +1,57 @@
+# GitHub shows this file as "Cite this repository", and Zenodo reads it for
+# each release (CONVENTIONS.md § 17). bump-my-version updates version and
+# date-released.
+cff-version: 1.2.0
+message: "If you use instaGRAAL, please cite it as below."
+type: software
+title: "instaGRAAL"
+abstract: "Large genome reassembly based on Hi-C data"
+version: "0.2.0"
+date-released: "2026-04-27"
+license: "GPL-3.0-only"
+repository-code: "https://github.com/koszullab/instaGRAAL"
+url: "https://koszullab.github.io/instaGRAAL/"
+keywords:
+  - "hi-c"
+  - "genome-assembly"
+  - "scaffolding"
+authors:
+  - family-names: "Baudry"
+    given-names: "Lyam"
+  - family-names: "Marie-Nelly"
+    given-names: "Hervé"
+preferred-citation:
+  type: article
+  title: "instaGRAAL: chromosome-level quality scaffolding of genomes using a proximity ligation-based scaffolder"
+  journal: "Genome Biology"
+  year: 2020
+  volume: 21
+  start: 148
+  doi: "10.1186/s13059-020-02041-z"
+  authors:
+    - family-names: "Baudry"
+      given-names: "Lyam"
+    - family-names: "Guiglielmoni"
+      given-names: "Nadège"
+    - family-names: "Marie-Nelly"
+      given-names: "Hervé"
+    - family-names: "Cormier"
+      given-names: "Alexandre"
+    - family-names: "Marbouty"
+      given-names: "Martial"
+    - family-names: "Avia"
+      given-names: "Komlan"
+    - family-names: "Mie"
+      given-names: "Yann Loe"
+    - family-names: "Godfroy"
+      given-names: "Olivier"
+    - family-names: "Sterck"
+      given-names: "Lieven"
+    - family-names: "Cock"
+      given-names: "J. Mark"
+    - family-names: "Zimmer"
+      given-names: "Christophe"
+    - family-names: "Coelho"
+      given-names: "Susana M."
+    - family-names: "Koszul"
+      given-names: "Romain"

@@ -90,6 +90,7 @@ def instagraal_run(pre_output_dir, tmp_path_factory):
     hic_folder_name = pre_output_dir.name
 
     from click.testing import CliRunner
+
     from instagraal.cli.main import main
 
     runner = CliRunner()
@@ -701,6 +702,7 @@ def polish_out(mcmc_out, tmp_path_factory):
     """
     out = tmp_path_factory.mktemp("polish_out")
     from click.testing import CliRunner
+
     from instagraal.cli.polish import main as polish_main
 
     runner = CliRunner()
@@ -783,6 +785,7 @@ def endtoend_out(tmp_path_factory):
     """
     out = tmp_path_factory.mktemp("endtoend_out")
     from click.testing import CliRunner
+
     from instagraal.cli.endtoend import main as endtoend_main
 
     runner = CliRunner()

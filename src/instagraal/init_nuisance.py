@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 
-from scipy.optimize import minimize
 import numpy as np
-from scipy.optimize import fsolve
-from scipy.optimize import leastsq
+from scipy.optimize import fsolve, leastsq, minimize
+
 from .leastsqbound import *  # noqa: F403
 
 d0 = 1.0  # distance bias Hi-C

@@ -4,8 +4,9 @@
 # Author - Ian Johnson | enjalot@gmail.com
 # http://docs.scipy.org/doc/numpy/user/basics.subclassing.html
 
-import numpy as np
 from typing import ClassVar
+
+import numpy as np
 
 
 class Vec(np.ndarray):

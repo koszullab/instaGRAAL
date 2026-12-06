@@ -171,7 +171,8 @@ def main(
     if debug:
         log_level = logging.DEBUG
 
-    log.logger.setLevel(log_level)
+    # stderr only: a single command writes no log file (CONVENTIONS.md § 11)
+    log.setup_logging(log_level)
     log.CURRENT_LOG_LEVEL = log_level
 
     run_instagraal(

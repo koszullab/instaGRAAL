@@ -40,7 +40,7 @@ pip install instagraal
 
 [![PyPI version](https://img.shields.io/pypi/v/instagraal.svg)](https://pypi.org/project/instagraal/)
 [![Python versions](https://img.shields.io/pypi/pyversions/instagraal.svg)](https://pypi.org/project/instagraal/)
-[![Tests](https://github.com/koszullab/instaGRAAL/actions/workflows/test-cpu.yml/badge.svg)](https://github.com/koszullab/instaGRAAL/actions/workflows/test-cpu.yml)
+[![CI](https://github.com/koszullab/instaGRAAL/actions/workflows/ci.yml/badge.svg)](https://github.com/koszullab/instaGRAAL/actions/workflows/ci.yml)
 [![DOI](https://img.shields.io/badge/DOI-10.1186%2Fs13059--020--02041--z-blue)](https://doi.org/10.1186/s13059-020-02041-z)
 
 </div>

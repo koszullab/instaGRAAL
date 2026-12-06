@@ -43,7 +43,7 @@ The run prints each step and the command it runs (excerpt):
 ```console
 Mode             : refine (extend: on)  (no GPU needed)
 
-[1/4] Running instagraal-pre …
+[1/5] Running instagraal-pre …
   $ instagraal-pre yeast.contigs.fa.gz yeast.pairs.gz --enzyme DpnII,HinfI --output-dir out/pre
 ...
 [2/5] Digesting genome with enzyme(s): DpnII, HinfI
@@ -52,17 +52,23 @@ Mode             : refine (extend: on)  (no GPU needed)
 [4/5] Binning pairs into fragment contact matrix: yeast.pairs.gz
       → 1,335,066 valid pairs, 857,719 non-zero pixels
 ...
-[2/4] Running instagraal-refine …
+[2/5] Running instagraal-refine …
   $ instagraal-refine --cool out/pre/yeast.cool --fasta yeast.contigs.fa.gz --output-dir out/refined --junction NNNNNN --extend on
 ...
 Refined: 103 joins (103 new) + 3 from the second pass, 16 scaffolds, N50 924,431 bp (input N50 154,018 bp)
   second pass over whole scaffolds (200 kb windows): 3 joins (--extend on)
   contigs < 15,000 bp: 24 of 25 (177,354 bp) placed from their contacts (margin 10.0); the others (4,248 bp) are scaffolds of their own
 ...
-[3/4] Running instagraal-post …
+[3/5] Running instagraal-post …
 ...
-[4/4] Running instagraal-stats …
+[4/5] Running instagraal-stats …
 ...
+[5/5] Running instagraal-report …
+  $ instagraal-report out --prefix yeast --force
+The report of the run:
+  out/yeast.report.txt
+  out/yeast.report.html
+  out/yeast.report_mqc.yaml
 [instagraal-endtoend] ALL STEPS COMPLETED  (total time: 61.3s).
 ```
 
@@ -74,7 +80,9 @@ It ends with the commands it ran, to run the steps again one by one (see
 ```console
 $ ls out out/post out/refined
 out:
-final_genome.fa  final_info_frags.txt  post  pre  refined
+final_genome.fa       pre                                  yeast.report.html
+final_info_frags.txt  refined                              yeast.report.txt
+post                  yeast.instagraal_20261205101530.log  yeast.report_mqc.yaml
 
 out/post:
 yeast_contigs.cool  yeast_lifted.pairs.gz  yeast_scaffolds.cool  yeast_scaffolds_binned.mcool
@@ -88,6 +96,8 @@ junctions.tsv  refine_report.txt  refined_genome.fa  refined_info_frags.txt
 |---|---|
 | `final_genome.fa` | The scaffolds: the assembly instaGRAAL made, whatever the mode |
 | `final_info_frags.txt` | Their layout: the contigs of each scaffold, in order, with their orientation ([info_frags](formats.md#info_frags-files)) |
+| `yeast.report.html` | The report of the run, to open in a browser: the assembly before and after, refine's joins, the contact maps and the steps; `yeast.report.txt` holds its numbers, and `yeast.report_mqc.yaml` its row in MultiQC ([The report of a run](formats.md#the-report-of-a-run)) |
+| `yeast.instagraal_<…>.log` | The log of the run: its options, then what it and its steps printed ([The log of a run](formats.md#the-log-of-a-run)) |
 | `pre/` | The contacts between the restriction fragments of the contigs, as instaGRAAL's input folder and as `yeast.cool` |
 | `refined/` | What `instagraal-refine` wrote: the scaffolds, their layout, the score of every junction (`junctions.tsv`) and a report |
 | `post/` | The contact maps of the scaffolds: `yeast_scaffolds_binned.mcool` at 1 kb, the pairs lifted over to the scaffolds, and pictures |

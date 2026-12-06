@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# coding: utf-8
 
 """Visualisation helpers for scaffold composition plots.
 
