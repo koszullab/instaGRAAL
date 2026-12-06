@@ -1321,7 +1321,7 @@ wheels = [
 
 [[package]]
 name = "instagraal"
-version = "0.3.0rc1"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "biopython" },

@@ -102,7 +102,7 @@ toggle.name = "Switch to light mode"
 [project.extra]
 # Beside the name in the header and in every page's footer: bump-my-version
 # keeps it in step with the package (pyproject.toml, [tool.bumpversion]).
-release = "0.3.0rc1"
+release = "0.3.0"
 # The small word after the name ("" for none).
 kicker = "docs"
 

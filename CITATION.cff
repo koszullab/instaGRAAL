@@ -6,7 +6,7 @@ message: "If you use instaGRAAL, please cite it as below."
 type: software
 title: "instaGRAAL"
 abstract: "Large genome reassembly based on Hi-C data"
-version: "0.3.0rc1"
+version: "0.3.0"
 date-released: "2026-12-06"
 license: "GPL-3.0-only"
 repository-code: "https://github.com/koszullab/instaGRAAL"

@@ -5,6 +5,8 @@ change in your commands.
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-06
+
 ### Breaking changes
 - **`instagraal-endtoend` runs `--mode default`**: the MCMC from the contigs,
   10 cycles, then `instagraal-refine`, instead of the MCMC from the bins, 100
