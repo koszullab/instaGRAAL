@@ -45,7 +45,9 @@ uv run pre-commit install                       # the hooks, on every commit
   request changes, the GPU tests' included: Codecov checks both. Before
   pushing, `uv run pytest` reports the first, and
   `uv run diff-cover coverage.xml --compare-branch=origin/master --fail-under=80`
-  the second.
+  the second. Neither counts the MCMC scaffolder's modules, which need a GPU
+  and which only the GPU tests run (`[tool.coverage.run]` in `pyproject.toml`
+  lists them).
 - [ci.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/ci.yml)
   runs on pushes to `master`, on every pull request, by hand and every week:
   the lint (`uv lock --check`, ruff, ty, actionlint and zizmor); the tests on
@@ -161,3 +163,23 @@ Every push to `master` builds the images of the development version from its
 wheel, `master-cuda<cuda>` and `sha-<commit>-cuda<cuda>`
 ([docker.yml](https://github.com/koszullab/instaGRAAL/blob/master/.github/workflows/docker.yml)),
 and deploys the site: the release commit, with the new version.
+
+### A release candidate
+
+A release can have candidates first, to try what it changes from PyPI or as
+an image before everyone gets it:
+
+```bash
+uv run bump-my-version bump --new-version X.Y.Zrc1   # the first candidate for X.Y.Z
+git push --follow-tags
+```
+
+`uv run bump-my-version bump pre_n` makes the next candidate (X.Y.Zrc2), and
+`uv run bump-my-version bump pre_l` the release (X.Y.Z), each pushed the same
+way. A candidate sets the version everywhere a release does, but leaves
+`## Unreleased` to the release, which is the section `release.yml` checks for
+it. PyPI has it, and pip and uv install it only when asked
+(`pip install --pre instagraal`, or `instagraal==X.Y.Zrc1`). Its images are
+`X.Y.Zrc1-cuda<cuda>`, and the CUDA 11.8.0 one is also `X.Y.Zrc1`; none is
+`latest`. It makes no GitHub release: Zenodo archives every published one,
+pre-releases too, for good.

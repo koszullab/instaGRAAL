@@ -54,6 +54,11 @@ change in your commands.
   changelog. ([#54](https://github.com/koszullab/instaGRAAL/pull/54), [#56](https://github.com/koszullab/instaGRAAL/pull/56))
 - **A GitHub release for each version**, its notes the version's section of
   this changelog, with the sdist and the wheel. ([#56](https://github.com/koszullab/instaGRAAL/pull/56))
+- **Release candidates**: a version can come first as `X.Y.ZrcN`
+  (`bump-my-version bump --new-version X.Y.Zrc1`), on PyPI, where pip and uv
+  install it only when asked (`pip install --pre instagraal`), and as images
+  tagged with its version, never `latest`.
+  ([#58](https://github.com/koszullab/instaGRAAL/pull/58))
 - **Python 3.13 and 3.14.** The cap at 3.12, which had no reason, is lifted:
   the tests run on Python 3.10 to 3.14, and the GPU tests on each of them.
   ([#56](https://github.com/koszullab/instaGRAAL/pull/56))

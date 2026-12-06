@@ -7,6 +7,11 @@ name: Release
 #   2. PyPI, by trusted publishing;
 #   3. the GitHub release, its notes the changelog's section;
 #   4. the image, built from the released wheel, tested, then pushed.
+# A release candidate, vX.Y.ZrcN (`bump --new-version X.Y.Zrc1`), is a
+# pre-release. Its bump leaves `## Unreleased` to the release, so that is the
+# section it needs; pip and uv take it from PyPI only when asked; and it makes
+# no GitHub release, since Zenodo archives every published one, pre-releases
+# too, for good. Its image is never latest.
 # Run by hand on an existing tag (Run workflow, then the tag), it builds and
 # checks everything again, and publishes nothing.
 #
@@ -35,6 +40,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,20 +66,29 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A pre-release: a, b, rc or dev in its version (PEP 440).
+          case $version in
+            *[ab]* | *rc* | *dev*) echo "prerelease=true" ;;
+            *) echo "prerelease=false" ;;
+          esac >> "$GITHUB_OUTPUT"
 
       # Appendix B.2 of the migration plan: the `## [X.Y.Z]` heading, then
-      # everything up to the next `## ` heading or a `---` line.
+      # everything up to the next `## ` heading or a `---` line; for a
+      # candidate, `## Unreleased`, which its bump leaves to the release.
       - name: The changelog's section for it
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
-          awk -v ver="$VERSION" '
-            /^## / { if (found) exit; if (index($0, "## [" ver "]") == 1) found = 1; next }
+          heading="## [$VERSION]"
+          if [ "$PRERELEASE" = true ]; then heading="## Unreleased"; fi
+          awk -v heading="$heading" '
+            /^## / { if (found) exit; if (index($0, heading) == 1) found = 1; next }
             found && /^---$/ { exit }
             found
           ' docs/changelog.md > release-notes.md
           grep -q '[^[:space:]]' release-notes.md ||
-            { echo "::error::docs/changelog.md has no entry for $VERSION"; exit 1; }
+            { echo "::error::docs/changelog.md has nothing under $heading"; exit 1; }
 
       # Packagers run the tests from the sdist (CONVENTIONS.md § 2).
       - name: The sdist ships the test data
@@ -128,7 +143,9 @@ jobs:
   github-release:
     name: The GitHub release
     needs: [build, publish]
-    if: github.event_name == 'push'
+    # None for a candidate: Zenodo archives every published release, a
+    # pre-release too (invenio-github passes over drafts alone), for good.
+    if: github.event_name == 'push' && needs.build.outputs.prerelease == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -194,14 +211,16 @@ jobs:
         id: meta
         with:
           images: ghcr.io/${{ github.repository_owner }}/instagraal
-          # No `latest` from the action: the tags below say which image gets it.
+          # No `latest` from the action: the tags below say which image gets it,
+          # and a candidate's never does. pep440 reads X.Y.ZrcN, and keeps a
+          # prefix on it where it drops the rest of a pattern.
           flavor: |
             latest=false
           tags: |
-            type=semver,pattern={{version}},suffix=-${{ matrix.suffix }}
-            type=raw,value=latest-${{ matrix.suffix }}
-            type=semver,pattern={{version}},enable=${{ matrix.suffix == 'cuda11.8.0' }}
-            type=raw,value=latest,enable=${{ matrix.suffix == 'cuda11.8.0' }}
+            type=pep440,pattern={{version}},suffix=-${{ matrix.suffix }}
+            type=raw,value=latest-${{ matrix.suffix }},enable=${{ needs.build.outputs.prerelease == 'false' }}
+            type=pep440,pattern={{version}},enable=${{ matrix.suffix == 'cuda11.8.0' }}
+            type=raw,value=latest,enable=${{ matrix.suffix == 'cuda11.8.0' && needs.build.outputs.prerelease == 'false' }}
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name == 'push'

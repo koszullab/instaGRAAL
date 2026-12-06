@@ -1,5 +1,5 @@
 # Changes here are overwritten by `uvx copier update`: answer again there.
-_commit: v0.2.2
+_commit: v0.3.0
 _src_path: gh:js2264/chromokit
 authors:
 -   email: lyam.baudry@pasteur.fr
