@@ -2,7 +2,7 @@
 
 A real test, with a ground truth. MM133 is a Hi-C library of a mock
 community: a mix of microbes whose genomes are known. Its
-shotgun assembly was binned into genomes with [metaTOR](https://koszullab.github.io/metator/),
+shotgun assembly was binned into genomes with [metaTOR](https://koszullab.github.io/metaTOR/),
 and instaGRAAL then scaffolded each of the 27 best bins (completeness above
 80%, redundancy below 1.05). 23 of them come from a species of the
 community, so every assembly can be compared with the reference genome.
