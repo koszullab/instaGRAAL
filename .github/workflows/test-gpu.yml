@@ -70,7 +70,7 @@ jobs:
       matrix: ${{ steps.launch.outputs.matrix }}
     steps:
       - name: Checkout CI scripts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           sparse-checkout: .github/runpod
           persist-credentials: false
@@ -152,11 +152,11 @@ jobs:
         run: nvcc --version
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -176,7 +176,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-py${{ matrix.python-version }}-cuda${{ matrix.cuda-version }}
           path: test-results.xml
@@ -207,7 +207,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout CI scripts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           sparse-checkout: .github/runpod
           persist-credentials: false
